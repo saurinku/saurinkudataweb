@@ -1,0 +1,268 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Wifi, Loader2, CheckCircle2 } from "lucide-react";
+import { api, getApiError } from "@/lib/api";
+import { useServiceVisible } from "@/lib/pricing";
+import { ServiceUnavailable } from "@/components/service-unavailable";
+import { formatNaira, generateIdempotencyKey, normalizePhoneNumber } from "@/lib/utils";
+import { Card, CardContent } from "@/components/ui/card";
+import { PinRequiredNotice } from "@/components/purchase/pin-required-notice";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "@/components/ui/use-toast";
+
+const dataSchema = z.object({
+  networkCode: z.string().min(1, "Please select a network"),
+  phoneNumber: z
+    .string()
+    .transform(normalizePhoneNumber)
+    .refine((value) => /^\+?[1-9]\d{6,14}$/.test(value), "Enter a valid phone number"),
+  planId: z.string().min(1, "Please select a plan"),
+  pin: z.string().regex(/^\d{4}$/, "Enter your 4-digit transaction PIN"),
+});
+
+type DataForm = z.infer<typeof dataSchema>;
+
+type ValidityFilter = '' | '1 day' | '7 days' | '30 days';
+
+/** Normalise a plan's validity text ("30 days", "1 Month", "2 weeks") to days. */
+function validityInDays(validity?: string | null): number | null {
+  const match = String(validity ?? "").toLowerCase().match(/(\d+)\s*(day|days|week|weeks|month|months)/);
+  if (!match) return null;
+  const value = Number(match[1]);
+  if (match[2].startsWith("week")) return value * 7;
+  if (match[2].startsWith("month")) return value * 30;
+  return value;
+}
+
+export default function DataPage() {
+  const visible = useServiceVisible("DATA");
+  if (!visible) return <ServiceUnavailable name="Data" />;
+  return <DataPageInner />;
+}
+
+function DataPageInner() {
+  const [success, setSuccess] = useState(false);
+  const [receiptId, setReceiptId] = useState<string | null>(null);
+  const [selectedNetwork, setSelectedNetwork] = useState<string>("");
+  const [selectedValidity, setSelectedValidity] = useState<ValidityFilter>('');
+
+  const { data: networks, isLoading: networksLoading } = useQuery({
+    queryKey: ["data", "networks"],
+    queryFn: async () => {
+      const { data } = await api.get("/data/networks");
+      return data.data;
+    },
+  });
+
+  const { data: plans, isLoading: plansLoading } = useQuery({
+    queryKey: ["data", "plans", selectedNetwork],
+    queryFn: async () => {
+      const { data } = await api.get(`/data/plans?network=${selectedNetwork}`);
+      return data.data;
+    },
+    enabled: !!selectedNetwork,
+  });
+
+  const { register, handleSubmit, watch, reset, setValue, formState: { errors } } = useForm<DataForm>({
+    resolver: zodResolver(dataSchema),
+  });
+
+  const validityOptions = ['', '1 day', '7 days', '30 days'] as const;
+
+  interface PlanData { id: string; name?: string; price?: number; validity?: string }
+  const filteredPlans: PlanData[] = ((plans ?? []) as PlanData[]).filter((plan) => {
+    if (!selectedValidity) return true;
+    const planDays = validityInDays(plan.validity);
+    return planDays !== null && planDays === validityInDays(selectedValidity);
+  });
+
+  const purchaseMutation = useMutation({
+    mutationFn: async (data: DataForm) => {
+      const { data: result } = await api.post<{
+        data: { status: string; transaction?: { id?: string; failureReason?: string | null } };
+      }>(
+        "/data/purchase",
+        { networkCode: data.networkCode, phoneNumber: data.phoneNumber, planId: data.planId, pin: data.pin },
+        { headers: { "idempotency-key": generateIdempotencyKey() } }
+      );
+      return result;
+    },
+    onSuccess: (result) => {
+      // A provider rejection also returns HTTP 200 (status: "failed" + refund),
+      // so the inner status must be checked before celebrating.
+      const status = result?.data?.status;
+      const tx = result?.data?.transaction;
+      if (status === "success" || status === "existing") {
+        setSuccess(true);
+        setReceiptId(tx?.id ?? null);
+        toast({ title: "Purchase successful!", description: "Your data has been delivered.", variant: "success" });
+        setTimeout(() => { setSuccess(false); setReceiptId(null); reset(); setSelectedNetwork(""); setSelectedValidity(''); }, 12000);
+      } else if (status === "failed") {
+        toast({
+          title: "Purchase failed",
+          description: tx?.failureReason || "The provider rejected this purchase. Your wallet has been refunded.",
+          variant: "destructive",
+        });
+      } else {
+        toast({ title: "Purchase pending", description: "We couldn't confirm the outcome. It will be resolved shortly — you won't be double-charged.", variant: "destructive" });
+      }
+    },
+    onError: (error) => {
+      toast({ title: "Purchase failed", description: getApiError(error), variant: "destructive" });
+    },
+  });
+
+  function onSubmit(data: DataForm) {
+    purchaseMutation.mutate(data);
+  }
+
+  if (success) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 text-center">
+        <span className="flex h-20 w-20 items-center justify-center rounded-3xl bg-emerald-500/10 ring-8 ring-emerald-500/5">
+          <CheckCircle2 className="h-10 w-10 text-emerald-500" />
+        </span>
+        <h2 className="mt-6 text-2xl font-bold tracking-tight">Data Purchase Successful!</h2>
+        <p className="mt-2 text-muted-foreground">Your data bundle has been activated.</p>
+        {receiptId && (
+          <Button asChild className="mt-6">
+            <Link href={`/transactions/${receiptId}`}>View receipt</Link>
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-lg space-y-8">
+      <div className="flex items-center gap-4">
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400">
+          <Wifi className="h-6 w-6" />
+        </span>
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Buy Data</h1>
+          <p className="text-sm text-muted-foreground">Data bundles for any network</p>
+        </div>
+      </div>
+
+      <PinRequiredNotice />
+
+      <Card className="border-border/70 shadow-md shadow-black/[0.03]">
+        <CardContent className="p-7">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div className="space-y-2">
+              <Label>Network</Label>
+              <Select
+                value={selectedNetwork}
+                onValueChange={(val) => {
+                  setSelectedNetwork(val);
+                  setValue("networkCode", val, { shouldValidate: true });
+                  setValue("planId", "", { shouldValidate: true });
+                  setSelectedValidity('');
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={networksLoading ? "Loading..." : "Select network"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {networks?.map((n: Record<string, string>) => (
+                    <SelectItem key={n.code} value={n.code}>
+                      {n.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.networkCode && <p className="text-sm text-destructive">{errors.networkCode.message}</p>}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="phoneNumber">Phone Number</Label>
+              <Input id="phoneNumber" type="tel" placeholder="0803… or +234…" {...register("phoneNumber")} />
+              {errors.phoneNumber && <p className="text-sm text-destructive">{errors.phoneNumber.message}</p>}
+            </div>
+
+            <div className="space-y-2">
+              <Label>Data Plan</Label>
+              <Select
+                value={watch("planId")}
+                onValueChange={(val) => setValue("planId", val, { shouldValidate: true })}
+                disabled={!selectedNetwork}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={plansLoading ? "Loading plans..." : "Select a plan"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {filteredPlans?.map((plan: { id: string; name?: string; price?: number; validity?: string }, index: number) => (
+                    <SelectItem
+                      key={plan.id != null ? `data-plan-${index}-${plan.id}` : `data-plan-${index}`}
+                      value={plan.id != null ? String(plan.id) : ''}
+                    >
+                      {plan.name != null ? String(plan.name) : 'Unnamed plan'}
+                      — {formatNaira(plan.price != null ? Number(plan.price) : 0)} ({
+                        plan.validity != null ? String(plan.validity) : 'unknown'
+                      })
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.planId && <p className="text-sm text-destructive">{errors.planId.message}</p>}
+            </div>
+
+            <div className="space-y-2">
+              <Label>Validity</Label>
+              <Select
+                value={selectedValidity}
+                onValueChange={(val) => {
+                  setSelectedValidity(val as ValidityFilter);
+                  setValue("planId", "", { shouldValidate: true });
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select validity" />
+                </SelectTrigger>
+                <SelectContent>
+                  {validityOptions.map((v) => (
+                    <SelectItem key={v} value={v}>{v}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="pin">Transaction PIN</Label>
+              <Input
+                id="pin"
+                type="password"
+                inputMode="numeric"
+                maxLength={4}
+                placeholder="••••"
+                {...register("pin")}
+              />
+              {errors.pin && <p className="text-sm text-destructive">{errors.pin.message}</p>}
+            </div>
+
+            <Button type="submit" className="w-full" size="lg" disabled={purchaseMutation.isPending || !selectedNetwork}>
+              {purchaseMutation.isPending ? (
+                <>
+                  <Loader2 className="animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                "Purchase Data"
+              )}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

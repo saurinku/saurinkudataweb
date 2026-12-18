@@ -1,0 +1,237 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Smartphone, Loader2, CheckCircle2 } from "lucide-react";
+import { api, getApiError } from "@/lib/api";
+import { formatNaira, generateIdempotencyKey, normalizePhoneNumber, sanitizeNumericInput } from "@/lib/utils";
+import { pricedTotal, useServiceRule, useServiceVisible } from "@/lib/pricing";
+import { ServiceUnavailable } from "@/components/service-unavailable";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PinRequiredNotice } from "@/components/purchase/pin-required-notice";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "@/components/ui/use-toast";
+
+const airtimeSchema = z.object({
+  networkCode: z.string().min(1, "Please select a network"),
+  phoneNumber: z
+    .string()
+    .transform(normalizePhoneNumber)
+    .refine((value) => /^\+?[1-9]\d{6,14}$/.test(value), "Enter a valid phone number"),
+  amount: z
+    .number({ invalid_type_error: "Enter a valid amount" })
+    .int()
+    .positive("Amount must be positive"),
+  pin: z.string().regex(/^\d{4}$/, "Enter your 4-digit transaction PIN"),
+});
+
+type AirtimeForm = z.infer<typeof airtimeSchema>;
+
+export default function AirtimePage() {
+  const visible = useServiceVisible("AIRTIME");
+  if (!visible) return <ServiceUnavailable name="Airtime" />;
+  return <AirtimePageInner />;
+}
+
+function AirtimePageInner() {
+  const [success, setSuccess] = useState(false);
+  const [receiptId, setReceiptId] = useState<string | null>(null);
+  const [amountText, setAmountText] = useState("");
+  const pricingRule = useServiceRule("AIRTIME");
+
+  const { data: networks, isLoading: networksLoading } = useQuery({
+    queryKey: ["airtime", "networks"],
+    queryFn: async () => {
+      const { data } = await api.get("/airtime/networks");
+      return data.data;
+    },
+  });
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    watch,
+    reset,
+    formState: { errors },
+  } = useForm<AirtimeForm>({
+    resolver: zodResolver(airtimeSchema),
+    defaultValues: { amount: 0 },
+  });
+
+  // What the wallet will be charged for the amount typed, after the markup or
+  // discount and the flat fee configured in Products & Pricing.
+  const enteredAmount = Number(amountText);
+  const amountKobo = Number.isFinite(enteredAmount) && enteredAmount > 0 ? Math.round(enteredAmount * 100) : 0;
+  const payableKobo = pricedTotal(amountKobo, pricingRule);
+  const differenceKobo = payableKobo - amountKobo;
+
+  const purchaseMutation = useMutation({
+    mutationFn: async (data: AirtimeForm) => {
+      const { data: result } = await api.post<{
+        data: { status: string; transaction?: { id?: string; failureReason?: string | null } };
+      }>(
+        "/airtime/purchase",
+        { networkCode: data.networkCode, phoneNumber: data.phoneNumber, amount: data.amount * 100, pin: data.pin },
+        { headers: { "idempotency-key": generateIdempotencyKey() } }
+      );
+      return result;
+    },
+    onSuccess: (result) => {
+      // A provider rejection also returns HTTP 200 (status: "failed" + refund),
+      // so the inner status must be checked before celebrating.
+      const status = result?.data?.status;
+      const tx = result?.data?.transaction;
+      if (status === "success" || status === "existing") {
+        setSuccess(true);
+        setReceiptId(tx?.id ?? null);
+        toast({ title: "Purchase successful!", description: "Your airtime has been delivered.", variant: "success" });
+        setTimeout(() => { setSuccess(false); setReceiptId(null); reset(); setAmountText(""); }, 12000);
+      } else if (status === "failed") {
+        toast({
+          title: "Purchase failed",
+          description: tx?.failureReason || "The provider rejected this purchase. Your wallet has been refunded.",
+          variant: "destructive",
+        });
+      } else {
+        toast({ title: "Purchase pending", description: "We couldn't confirm the outcome. It will be resolved shortly — you won't be double-charged.", variant: "destructive" });
+      }
+    },
+    onError: (error) => {
+      toast({ title: "Purchase failed", description: getApiError(error), variant: "destructive" });
+    },
+  });
+
+  function onSubmit(data: AirtimeForm) {
+    purchaseMutation.mutate(data);
+  }
+
+  if (success) {
+    return (
+      <div className="flex flex-col items-center justify-center py-24 text-center">
+        <span className="flex h-20 w-20 items-center justify-center rounded-3xl bg-emerald-500/10 ring-8 ring-emerald-500/5">
+          <CheckCircle2 className="h-10 w-10 text-emerald-500" />
+        </span>
+        <h2 className="mt-6 text-2xl font-bold tracking-tight">Airtime Purchase Successful!</h2>
+        <p className="mt-2 text-muted-foreground">Your airtime has been delivered.</p>
+        {receiptId && (
+          <Button asChild className="mt-6">
+            <Link href={`/transactions/${receiptId}`}>View receipt</Link>
+          </Button>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-lg space-y-8">
+      <div className="flex items-center gap-4">
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400">
+          <Smartphone className="h-6 w-6" />
+        </span>
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Buy Airtime</h1>
+          <p className="text-sm text-muted-foreground">Instant top-up for any network</p>
+        </div>
+      </div>
+
+      <PinRequiredNotice />
+
+      <Card className="border-border/70 shadow-md shadow-black/[0.03]">
+        <CardContent className="p-7">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div className="space-y-2">
+              <Label>Network</Label>
+              <Select
+                value={watch("networkCode")}
+                onValueChange={(val) => setValue("networkCode", val, { shouldValidate: true })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={networksLoading ? "Loading..." : "Select network"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {networks?.map((n: Record<string, string>) => (
+                    <SelectItem key={n.code} value={n.code}>
+                      {n.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.networkCode && <p className="text-sm text-destructive">{errors.networkCode.message}</p>}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="phoneNumber">Phone Number</Label>
+              <Input id="phoneNumber" type="tel" placeholder="0803… or +234…" {...register("phoneNumber")} />
+              {errors.phoneNumber && <p className="text-sm text-destructive">{errors.phoneNumber.message}</p>}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="amount">Amount (₦)</Label>
+              <Input
+                id="amount"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="Enter amount"
+                value={amountText}
+                onChange={(e) => {
+                  const next = sanitizeNumericInput(e.target.value);
+                  setAmountText(next);
+                  setValue("amount", next === "" ? Number.NaN : Number(next), { shouldValidate: true });
+                }}
+              />
+              {amountKobo > 0 && (
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between rounded-lg bg-muted/60 px-3 py-2">
+                    <span className="text-sm text-muted-foreground">Amount to pay</span>
+                    <span className="text-base font-bold tabular-nums">{formatNaira(payableKobo)}</span>
+                  </div>
+                  {differenceKobo !== 0 && (
+                    <p className="whitespace-nowrap text-xs font-bold text-destructive">
+                      {differenceKobo > 0
+                        ? `A ${formatNaira(differenceKobo)} service fee is added on top.`
+                        : `A ${formatNaira(-differenceKobo)} discount is applied.`}
+                    </p>
+                  )}
+                </div>
+              )}
+              {errors.amount && <p className="text-sm text-destructive">{errors.amount.message}</p>}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="pin">Transaction PIN</Label>
+              <Input
+                id="pin"
+                type="password"
+                inputMode="numeric"
+                maxLength={4}
+                placeholder="••••"
+                {...register("pin")}
+              />
+              {errors.pin && <p className="text-sm text-destructive">{errors.pin.message}</p>}
+            </div>
+
+            <Button type="submit" className="w-full" size="lg" disabled={purchaseMutation.isPending}>
+              {purchaseMutation.isPending ? (
+                <>
+                  <Loader2 className="animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                "Purchase Airtime"
+              )}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
