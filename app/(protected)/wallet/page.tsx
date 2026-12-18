@@ -134,6 +134,7 @@ export default function WalletPage() {
   const [methodOpen, setMethodOpen] = useState(true);
   const [selectedMethod, setSelectedMethod] = useState<FundingMethodId | null>(null);
   const [dynamicResult, setDynamicResult] = useState<DynamicAccountResult | null>(null);
+  const [bankCheckMessage, setBankCheckMessage] = useState<string | null>(null);
   const [dynamicCheck, setDynamicCheck] = useState<FundingRequeryResult | null>(null);
   const [autoChecking, setAutoChecking] = useState(false);
   const [autoCheckStartedAt, setAutoCheckStartedAt] = useState<number | null>(null);
@@ -205,6 +206,36 @@ export default function WalletPage() {
     },
     onError: (err) =>
       toast({ title: "Could not create account", description: getApiError(err), variant: "destructive" }),
+  });
+
+  const checkBankMutation = useMutation({
+    mutationFn: async () => {
+      const { data } = await api.post("/wallet/funding/account/requery");
+      return data as {
+        message?: string;
+        data?: {
+          credited: number;
+          alreadyCredited: number;
+          stillPending: number;
+          held: number;
+          errors: string[];
+        };
+      };
+    },
+    onSuccess: (res) => {
+      const message = res.message ?? "Check complete.";
+      setBankCheckMessage(message);
+      queryClient.invalidateQueries({ queryKey: ["wallet"] });
+      queryClient.invalidateQueries({ queryKey: ["funding"] });
+      queryClient.invalidateQueries({ queryKey: ["wallet", "ledger"] });
+      if ((res.data?.credited ?? 0) > 0) {
+        toast({ title: "Wallet funded", description: message });
+      }
+    },
+    onError: (err) => {
+      setBankCheckMessage(getApiError(err));
+      toast({ title: "Could not check payment", description: getApiError(err), variant: "destructive" });
+    },
   });
 
   const checkDynamicMutation = useMutation({
@@ -527,6 +558,22 @@ export default function WalletPage() {
                           ))}
                         </div>
                         <p className="text-xs text-muted-foreground">{funding?.feeNote}</p>
+                        {bankCheckMessage ? (
+                          <p className="text-sm text-muted-foreground">{bankCheckMessage}</p>
+                        ) : null}
+                        <Button
+                          variant="outline"
+                          disabled={checkBankMutation.isPending}
+                          onClick={() => {
+                            setBankCheckMessage(null);
+                            checkBankMutation.mutate();
+                          }}
+                        >
+                          {checkBankMutation.isPending ? (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          ) : null}
+                          {checkBankMutation.isPending ? "Checking payment..." : "I have sent the money"}
+                        </Button>
                       </>
                     ) : (
                       <div className="space-y-2">
