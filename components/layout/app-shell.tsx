@@ -29,6 +29,7 @@ import {
   Ticket,
   SlidersHorizontal,
   Zap as Bolt,
+  Globe,
 } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -79,6 +80,7 @@ const adminItems = [
   { href: "/admin/referrals", label: "Referral Programme", icon: Gift },
   { href: "/admin/funding-fee", label: "Funding Fee", icon: Wallet },
   { href: "/admin/funding-methods", label: "Funding Methods", icon: SlidersHorizontal },
+  { href: "/admin/landing", label: "Landing Page", icon: Globe },
   { href: "/admin/coupons", label: "Coupons", icon: Ticket },
   { href: "/admin/announcements", label: "Announcements", icon: Megaphone },
   { href: "/admin/support", label: "Support Tickets", icon: LifeBuoy },

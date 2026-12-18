@@ -17,7 +17,24 @@ import {
   Landmark,
   ChevronRight,
   Star,
+  GraduationCap,
+  ShieldCheck,
+  Ticket,
+  Headphones,
+  Download,
 } from "lucide-react";
+
+async function getLandingSettings() {
+  try {
+    const base = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1";
+    const res = await fetch(`${base}/settings/landing`, { cache: "no-store" });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json?.data ?? null;
+  } catch {
+    return null;
+  }
+}
 
 const services = [
   {
@@ -61,6 +78,34 @@ const services = [
     description:
       "Earn real cash bonuses when friends join with your code and make their first purchase.",
     accent: "cyan",
+  },
+  {
+    icon: GraduationCap,
+    title: "Education PINs",
+    description:
+      "Buy WAEC and other exam result checker PINs instantly, ready to use right away.",
+    accent: "violet",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Insurance",
+    description:
+      "Buy motor insurance and other cover options with instant confirmation and proof.",
+    accent: "emerald",
+  },
+  {
+    icon: Ticket,
+    title: "Coupons & Promos",
+    description:
+      "Redeem coupon codes for instant wallet credit during promos and events.",
+    accent: "amber",
+  },
+  {
+    icon: Headphones,
+    title: "Support",
+    description:
+      "Raise tickets and get help from our support team whenever you need it.",
+    accent: "sky",
   },
 ];
 
@@ -127,7 +172,8 @@ const whyItems = [
 
 const logos = ["MTN", "Airtel", "Glo", "9mobile", "DStv", "GOtv", "Startimes", "EKEDC", "Ikeja Electric"];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const settings = await getLandingSettings();
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-clip bg-[#060a09] text-slate-100">
       {/* Ambient background */}
@@ -180,15 +226,26 @@ export default function HomePage() {
                 Secure & instant payments
               </div>
 
+              {settings?.announcementText ? (
+                <div className="animate-fade-up mb-4 rounded-xl border border-emerald-400/20 bg-emerald-400/5 px-4 py-2 text-sm text-emerald-300">
+                  {settings.announcementText}
+                </div>
+              ) : null}
+
               <h1 className="animate-fade-up-1 mt-6 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-6xl">
-                Airtime, data & bills —{" "}
-                <span className="gradient-text">sorted in seconds.</span>
+                {settings?.heroTitle ? (
+                  settings.heroTitle
+                ) : (
+                  <>
+                    Airtime, data & bills —{" "}
+                    <span className="gradient-text">sorted in seconds.</span>
+                  </>
+                )}
               </h1>
 
               <p className="animate-fade-up-2 mt-6 max-w-xl text-lg leading-relaxed text-slate-400">
-                One wallet for everything: top up any network, stream on, keep the lights
-                on and earn while you share — all from a single, secure platform built
-                for Nigerians.
+                {settings?.heroSubtitle ||
+                  "One wallet for everything: top up any network, stream on, keep the lights on and earn while you share — all from a single, secure platform built for Nigerians."}
               </p>
 
               <div className="animate-fade-up-3 mt-10 flex flex-col gap-4 sm:flex-row">
@@ -527,6 +584,60 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Mobile app download */}
+      {settings?.showMobileAppSection ? (
+        <section id="download" className="relative scroll-mt-20 px-6 py-24">
+          <div className="mx-auto max-w-5xl">
+            <div className="rounded-[2rem] border border-white/10 bg-white/[0.03] p-8 text-center backdrop-blur sm:p-12">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-gradient shadow-lg shadow-emerald-600/30">
+                <Smartphone className="h-7 w-7 text-white" />
+              </div>
+              <h2 className="mt-6 text-3xl font-bold tracking-tight sm:text-4xl">
+                Get the <span className="gradient-text">mobile app</span>
+              </h2>
+              <p className="mx-auto mt-4 max-w-xl text-slate-400">
+                Take SaurinkuData with you. Download the app for faster access to your wallet and services.
+              </p>
+              <div className="mt-8 flex flex-col justify-center gap-4 sm:flex-row">
+                {settings.androidDownloadUrl ? (
+                  <a
+                    href={settings.androidDownloadUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-gradient px-7 py-3.5 text-base font-semibold text-white shadow-lg shadow-emerald-600/30 transition-transform hover:scale-[1.03]"
+                  >
+                    <Download className="h-4 w-4" />
+                    Android
+                  </a>
+                ) : null}
+                {settings.iosDownloadUrl ? (
+                  <a
+                    href={settings.iosDownloadUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-7 py-3.5 text-base font-semibold text-slate-200 backdrop-blur transition-colors hover:border-white/20 hover:bg-white/10"
+                  >
+                    <Download className="h-4 w-4" />
+                    iPhone
+                  </a>
+                ) : null}
+                {settings.mobileAppDownloadUrl && !settings.androidDownloadUrl && !settings.iosDownloadUrl ? (
+                  <a
+                    href={settings.mobileAppDownloadUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-gradient px-7 py-3.5 text-base font-semibold text-white shadow-lg shadow-emerald-600/30 transition-transform hover:scale-[1.03]"
+                  >
+                    <Download className="h-4 w-4" />
+                    Download app
+                  </a>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {/* CTA */}
       <section className="relative px-6 py-24">
