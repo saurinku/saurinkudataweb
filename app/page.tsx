@@ -41,7 +41,7 @@ const services = [
     icon: Smartphone,
     title: "Airtime Top-Up",
     description:
-      "Instant airtime for MTN, Airtel, Glo & 9mobile — any amount, any network, delivered in seconds.",
+      "Instant airtime for MTN, Airtel, Glo & 9mobile any amount, any network, delivered in seconds.",
     accent: "sky",
   },
   {
@@ -62,7 +62,7 @@ const services = [
     icon: Zap,
     title: "Electricity",
     description:
-      "Prepaid & postpaid bills for all Discos — get your meter token instantly after payment.",
+      "Prepaid & postpaid bills for all Discos get your meter token instantly after payment.",
     accent: "amber",
   },
   {
@@ -153,13 +153,13 @@ const steps = [
     icon: Wallet,
     step: "02",
     title: "Fund your wallet",
-    description: "Add money securely via Paystack — your ledger balance updates instantly.",
+    description: "Add money securely via Paystack your ledger balance updates instantly.",
   },
   {
     icon: Bolt,
     step: "03",
     title: "Transact instantly",
-    description: "Buy airtime, data, cable or electricity — protected by your 4-digit transaction PIN.",
+    description: "Buy airtime, data, cable or electricity protected by your 4-digit transaction PIN.",
   },
 ];
 
@@ -237,7 +237,7 @@ export default async function HomePage() {
                   settings.heroTitle
                 ) : (
                   <>
-                    Airtime, data & bills —
+                    Airtime, data & bills
                     <span className="gradient-text"> sorted in seconds.</span>
                   </>
                 )}
@@ -245,7 +245,7 @@ export default async function HomePage() {
 
               <p className="animate-fade-up-2 mt-6 max-w-xl text-lg leading-relaxed text-slate-400">
                 {settings?.heroSubtitle ||
-                  "One wallet for everything: top up any network, stream on, keep the lights on and earn while you share — all from a single, secure platform built for Nigerians."}
+                  "One wallet for everything: top up any network, stream on, keep the lights on and earn while you share all from a single, secure platform built for Nigerians."}
               </p>
 
               <div className="animate-fade-up-3 mt-10 flex flex-col gap-4 sm:flex-row">
@@ -286,7 +286,7 @@ export default async function HomePage() {
               </div>
             </div>
 
-            {/* Hero visual — phone mockup */}
+            {/* Hero visual phone mockup */}
             <div className="relative mx-auto w-full max-w-md lg:max-w-none">
               <div className="animate-float-slow relative mx-auto w-[280px] sm:w-[320px]">
                 {/* Glow */}
@@ -426,7 +426,7 @@ export default async function HomePage() {
               Everything you pay for, <span className="gradient-text">one platform</span>
             </h2>
             <p className="mt-4 text-slate-400">
-              From daily essentials to utility bills — SaurinkuData covers the full range of payments
+              From daily essentials to utility bills SaurinkuData covers the full range of payments
               Nigerians make every single day.
             </p>
           </div>
@@ -498,7 +498,7 @@ export default async function HomePage() {
               Built for speed, <span className="gradient-text">secured for peace of mind</span>
             </h2>
             <p className="mt-4 text-slate-400">
-              We obsess over the details so your money moves safely — from PIN-protected
+              We obsess over the details so your money moves safely from PIN-protected
               purchases to automated reconciliation on every transaction.
             </p>
 
@@ -555,7 +555,7 @@ export default async function HomePage() {
             {[
               {
                 q: "How fast are purchases delivered?",
-                a: "Airtime and data are delivered almost instantly — usually within 5 seconds. Cable and electricity depend on the provider but are typically confirmed within a minute. Failed purchases are auto-refunded to your wallet.",
+                a: "Airtime and data are delivered almost instantly usually within 5 seconds. Cable and electricity depend on the provider but are typically confirmed within a minute. Failed purchases are auto-refunded to your wallet.",
               },
               {
                 q: "Is my money safe on SaurinkuData?",
@@ -563,7 +563,7 @@ export default async function HomePage() {
               },
               {
                 q: "How does the referral programme work?",
-                a: "Share your referral username with friends. When they register with it and make their first purchase, you both earn a cash bonus credited straight to your wallet — no limits on how many people you refer.",
+                a: "Share your referral username with friends. When they register with it and make their first purchase, you both earn a cash bonus credited straight to your wallet no limits on how many people you refer.",
               },
               {
                 q: "What happens if a transaction fails?",
@@ -701,7 +701,7 @@ export default async function HomePage() {
           </div>
 
           <p className="mt-8 text-center text-xs text-slate-600">
-            Airtime · Data · Cable TV · Electricity · Wallet · Referrals — all in one place.
+            Airtime · Data · Cable TV · Electricity · Wallet · Referrals all in one place.
           </p>
         </div>
       </footer>
