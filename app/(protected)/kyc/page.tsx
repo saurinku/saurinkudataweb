@@ -131,7 +131,7 @@ export default function KycPage() {
         </Card>
       ) : null}
 
-      {!hasAccount ? (
+      {!hasAccount && fundingQuery.data?.bankTransfer ? (
         <Card className="border-border/70">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
@@ -216,6 +216,16 @@ export default function KycPage() {
           )}
         </CardContent>
       </Card>
+      ) : null}
+
+      {!hasAccount && !fundingQuery.data?.bankTransfer && !fundingQuery.isLoading ? (
+        <Card className="border-border/70">
+          <CardContent className="p-5">
+            <p className="text-sm text-muted-foreground">
+              KYC is not needed right now because bank transfer funding is turned off.
+            </p>
+          </CardContent>
+        </Card>
       ) : null}
 
 
