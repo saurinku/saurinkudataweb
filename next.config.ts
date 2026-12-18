@@ -24,7 +24,7 @@ const contentSecurityPolicy = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   turbopack: {
-    root: path.resolve(__dirname),
+    root: path.resolve(__dirname, '../..'),
   },
   async headers() {
     return [
