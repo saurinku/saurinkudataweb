@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Zap as Bolt, Gift, Loader2 } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
 import { api, getApiError } from "@/lib/api";
+import { trackLandingEvent } from "@/components/landing/tracker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -80,6 +81,7 @@ export default function RegisterPage() {
     try {
       const { confirmPassword: _, ...submitData } = data;
       await registerUser(submitData);
+      trackLandingEvent("signup");
       toast({
         title: "Account created",
         description: "Open the link we emailed you to activate your account.",

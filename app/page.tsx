@@ -1,4 +1,7 @@
 import Link from "next/link";
+import type { Metadata } from "next";
+import { LandingTracker } from "@/components/landing/tracker";
+import { TrackedLink } from "@/components/landing/tracked-link";
 import {
   Smartphone,
   Wifi,
@@ -34,6 +37,21 @@ async function getLandingSettings() {
   } catch {
     return null;
   }
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getLandingSettings();
+  const title = settings?.seoTitle || "SaurinkuData - Airtime, Data, Cable TV & Electricity in One Wallet";
+  const description =
+    settings?.seoDescription ||
+    "Buy airtime, data bundles, subscribe to cable TV and pay electricity bills instantly, all from one secure wallet.";
+  const images = settings?.seoImage ? [settings.seoImage] : [];
+  return {
+    title,
+    description,
+    openGraph: { title, description, images },
+    twitter: { card: "summary_large_image", title, description, images },
+  };
 }
 
 const services = [
@@ -175,7 +193,8 @@ const logos = ["MTN", "Airtel", "Glo", "9mobile", "DStv", "GOtv", "Startimes", "
 export default async function HomePage() {
   const settings = await getLandingSettings();
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-clip bg-[#060a09] text-slate-100">
+         <div className="relative flex min-h-screen flex-col overflow-x-clip bg-[#060a09] text-slate-100">
+      <LandingTracker />
       {/* Ambient background */}
       <div className="pointer-events-none fixed inset-0 bg-mesh-dark" />
       <div className="pointer-events-none fixed inset-0 bg-grid-faint" />
@@ -426,8 +445,8 @@ export default async function HomePage() {
               Everything you pay for, <span className="gradient-text">one platform</span>
             </h2>
             <p className="mt-4 text-slate-400">
-              From daily essentials to utility bills SaurinkuData covers the full range of payments
-              Nigerians make every single day.
+              {settings?.servicesIntro ||
+                "From daily essentials to utility bills SaurinkuData covers the full range of payments Nigerians make every single day."}
             </p>
           </div>
 
@@ -549,6 +568,7 @@ export default async function HomePage() {
             <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
               Questions, <span className="gradient-text">answered</span>
             </h2>
+            {settings?.faqIntro ? <p className="mt-4 text-slate-400">{settings.faqIntro}</p> : null}
           </div>
 
           <div className="mt-12 space-y-4">
@@ -649,20 +669,21 @@ export default async function HomePage() {
             <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-3xl" />
             <div className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-black/20 blur-3xl" />
             <h2 className="relative text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-              Ready to simplify your payments?
+              {settings?.ctaTitle || "Ready to simplify your payments?"}
             </h2>
             <p className="relative mx-auto mt-4 max-w-xl text-emerald-50/90">
-              Join thousands who top up, binge and stay powered with SaurinkuData.
-              Your first transaction is 60 seconds away.
+              {settings?.ctaSubtitle ||
+                "Join thousands who top up, binge and stay powered with SaurinkuData. Your first transaction is 60 seconds away."}
             </p>
             <div className="relative mt-8 flex flex-col justify-center gap-4 sm:flex-row">
-              <Link
+              <TrackedLink
                 href="/register"
+                trackEvent="signup"
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-7 py-3.5 text-base font-semibold text-emerald-700 shadow-lg transition-transform hover:scale-[1.03]"
               >
                 Get started free
                 <ArrowRight className="h-4 w-4" />
-              </Link>
+              </TrackedLink>
               <Link
                 href="/login"
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 px-7 py-3.5 text-base font-semibold text-white transition-colors hover:bg-white/10"

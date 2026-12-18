@@ -19,6 +19,13 @@ interface LandingSettings {
   heroTitle: string | null;
   heroSubtitle: string | null;
   announcementText: string | null;
+  ctaTitle: string | null;
+  ctaSubtitle: string | null;
+  servicesIntro: string | null;
+  faqIntro: string | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  seoImage: string | null;
 }
 
 export default function AdminLandingPage() {
@@ -31,6 +38,21 @@ export default function AdminLandingPage() {
     heroTitle: null,
     heroSubtitle: null,
     announcementText: null,
+    ctaTitle: null,
+    ctaSubtitle: null,
+    servicesIntro: null,
+    faqIntro: null,
+    seoTitle: null,
+    seoDescription: null,
+    seoImage: null,
+  });
+
+  const { data: analytics } = useQuery({
+    queryKey: ["admin", "landing-analytics"],
+    queryFn: async () => {
+      const { data } = await api.get("/admin/landing-settings/analytics");
+      return data.data as { views: number; clicks: number; signups: number };
+    },
   });
 
   const { data, isLoading, error } = useQuery({
@@ -160,6 +182,97 @@ export default function AdminLandingPage() {
               onChange={(e) => update({ announcementText: e.target.value || null })}
               placeholder="New: download our mobile app..."
             />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ctaTitle">Call to action title</Label>
+            <Input
+              id="ctaTitle"
+              value={settings.ctaTitle ?? ""}
+              onChange={(e) => update({ ctaTitle: e.target.value || null })}
+              placeholder="Ready to simplify your payments?"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ctaSubtitle">Call to action subtitle</Label>
+            <Input
+              id="ctaSubtitle"
+              value={settings.ctaSubtitle ?? ""}
+              onChange={(e) => update({ ctaSubtitle: e.target.value || null })}
+              placeholder="Join thousands..."
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="servicesIntro">Services intro text</Label>
+            <Input
+              id="servicesIntro"
+              value={settings.servicesIntro ?? ""}
+              onChange={(e) => update({ servicesIntro: e.target.value || null })}
+              placeholder="From daily essentials to utility bills..."
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="faqIntro">FAQ intro text</Label>
+            <Input
+              id="faqIntro"
+              value={settings.faqIntro ?? ""}
+              onChange={(e) => update({ faqIntro: e.target.value || null })}
+              placeholder="Questions, answered"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">SEO</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="seoTitle">Page title</Label>
+            <Input
+              id="seoTitle"
+              value={settings.seoTitle ?? ""}
+              onChange={(e) => update({ seoTitle: e.target.value || null })}
+              placeholder="SaurinkuData - Airtime, Data, Cable TV & Electricity"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="seoDescription">Page description</Label>
+            <Input
+              id="seoDescription"
+              value={settings.seoDescription ?? ""}
+              onChange={(e) => update({ seoDescription: e.target.value || null })}
+              placeholder="Buy airtime, data bundles..."
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="seoImage">Share image URL</Label>
+            <Input
+              id="seoImage"
+              value={settings.seoImage ?? ""}
+              onChange={(e) => update({ seoImage: e.target.value || null })}
+              placeholder="https://.../og-image.png"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Analytics</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-border/70 p-4">
+            <p className="text-xs text-muted-foreground">Views</p>
+            <p className="text-2xl font-bold">{analytics?.views ?? 0}</p>
+          </div>
+          <div className="rounded-xl border border-border/70 p-4">
+            <p className="text-xs text-muted-foreground">Clicks</p>
+            <p className="text-2xl font-bold">{analytics?.clicks ?? 0}</p>
+          </div>
+          <div className="rounded-xl border border-border/70 p-4">
+            <p className="text-xs text-muted-foreground">Sign-ups</p>
+            <p className="text-2xl font-bold">{analytics?.signups ?? 0}</p>
           </div>
         </CardContent>
       </Card>
