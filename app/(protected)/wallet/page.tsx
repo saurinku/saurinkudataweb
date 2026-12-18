@@ -111,6 +111,15 @@ interface DynamicAccountResult {
   transactionReference: string;
 }
 
+interface FundingRequeryResult {
+  status: "credited" | "already-completed" | "still-pending" | "failed" | "no-transaction" | "not-monnify";
+  reference: string;
+  providerStatus: string | null;
+  amountPaidKobo?: number;
+  message: string;
+  at: string;
+}
+
 type FundingMethodId = "bank" | "dynamic" | "coupon" | "online";
 
 export default function WalletPage() {
@@ -122,6 +131,8 @@ export default function WalletPage() {
   const [methodOpen, setMethodOpen] = useState(true);
   const [selectedMethod, setSelectedMethod] = useState<FundingMethodId | null>(null);
   const [dynamicResult, setDynamicResult] = useState<DynamicAccountResult | null>(null);
+  const [dynamicCheck, setDynamicCheck] = useState<FundingRequeryResult | null>(null);
+  const [autoChecking, setAutoChecking] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const limit = 20;
@@ -181,6 +192,8 @@ export default function WalletPage() {
     },
     onSuccess: (res) => {
       setDynamicResult(res);
+      setDynamicCheck(null);
+      setAutoChecking(false);
       queryClient.invalidateQueries({ queryKey: ["wallet"] });
       queryClient.invalidateQueries({ queryKey: ["funding"] });
       queryClient.invalidateQueries({ queryKey: ["wallet", "ledger"] });
@@ -188,6 +201,42 @@ export default function WalletPage() {
     onError: (err) =>
       toast({ title: "Could not create account", description: getApiError(err), variant: "destructive" }),
   });
+
+  const checkDynamicMutation = useMutation({
+    mutationFn: async (reference: string) => {
+      const { data } = await api.post(
+        `/wallet/funding/payments/${encodeURIComponent(reference)}/requery`,
+      );
+      return data as { message?: string; data: FundingRequeryResult };
+    },
+    onSuccess: (res) => {
+      const result = res.data;
+      setDynamicCheck(result);
+      queryClient.invalidateQueries({ queryKey: ["wallet"] });
+      queryClient.invalidateQueries({ queryKey: ["funding"] });
+      queryClient.invalidateQueries({ queryKey: ["wallet", "ledger"] });
+      if (result.status === "credited") {
+        setAutoChecking(false);
+        toast({ title: "Wallet funded", description: res.message ?? result.message });
+      } else if (result.status === "failed") {
+        setAutoChecking(false);
+        toast({ title: "Payment not credited", description: result.message, variant: "destructive" });
+      }
+    },
+    onError: (err) => {
+      setAutoChecking(false);
+      toast({ title: "Could not check payment", description: getApiError(err), variant: "destructive" });
+    },
+  });
+  const { mutate: checkDynamic } = checkDynamicMutation;
+
+  useEffect(() => {
+    if (!autoChecking || !dynamicResult) return;
+    const status = dynamicCheck?.status;
+    if (status === "credited" || status === "already-completed" || status === "failed") return;
+    const timer = setTimeout(() => checkDynamic(dynamicResult.reference), 15000);
+    return () => clearTimeout(timer);
+  }, [autoChecking, dynamicResult, dynamicCheck, checkDynamic]);
 
   const couponMutation = useMutation({
     mutationFn: async () => {
@@ -538,21 +587,43 @@ export default function WalletPage() {
                         <p className="text-xs text-muted-foreground">
                           Transfer the exact amount from your bank app. Your wallet is credited automatically when the transfer arrives.
                         </p>
+                        {dynamicCheck ? (
+                          <p
+                            className={`text-xs ${
+                              dynamicCheck.status === "credited"
+                                ? "font-medium text-emerald-600 dark:text-emerald-400"
+                                : dynamicCheck.status === "failed"
+                                  ? "font-medium text-rose-600 dark:text-rose-400"
+                                  : "text-muted-foreground"
+                            }`}
+                          >
+                            {dynamicCheck.message}
+                          </p>
+                        ) : null}
                         <div className="flex flex-wrap gap-2">
                           <Button
                             variant="outline"
+                            disabled={checkDynamicMutation.isPending}
                             onClick={() => {
+                              if (!dynamicResult) return;
+                              setAutoChecking(true);
+                              checkDynamic(dynamicResult.reference);
                               queryClient.invalidateQueries({ queryKey: ["wallet"] });
                               queryClient.invalidateQueries({ queryKey: ["funding"] });
                               queryClient.invalidateQueries({ queryKey: ["wallet", "ledger"] });
                             }}
                           >
-                            I have sent the money
+                            {checkDynamicMutation.isPending ? (
+                              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            ) : null}
+                            {checkDynamicMutation.isPending ? "Checking payment..." : "I have sent the money"}
                           </Button>
                           <Button
                             variant="ghost"
                             onClick={() => {
                               setDynamicResult(null);
+                              setDynamicCheck(null);
+                              setAutoChecking(false);
                               setDynamicAmount("");
                             }}
                           >
