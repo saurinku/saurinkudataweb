@@ -14,9 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SaurinkuData — Airtime, Data, Cable TV & Electricity in One Wallet",
+  title: "SaurinkuData - Airtime, Data, Cable TV & Electricity in One Wallet",
   description:
-    "Buy airtime, data bundles, subscribe to cable TV and pay electricity bills instantly — all from one secure wallet.",
+    "Buy airtime, data bundles, subscribe to cable TV and pay electricity bills instantly, all from one secure wallet.",
   applicationName: "SaurinkuData",
   manifest: "/site.webmanifest",
   icons: {

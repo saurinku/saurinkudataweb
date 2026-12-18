@@ -140,7 +140,7 @@ export default function AdminLandingPage() {
               id="heroTitle"
               value={settings.heroTitle ?? ""}
               onChange={(e) => update({ heroTitle: e.target.value || null })}
-              placeholder="Airtime, data & bills — sorted in seconds."
+              placeholder="Airtime, data and bills sorted in seconds."
             />
           </div>
           <div className="space-y-2">
