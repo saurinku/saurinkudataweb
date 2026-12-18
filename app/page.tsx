@@ -586,7 +586,10 @@ export default async function HomePage() {
       </section>
 
       {/* Mobile app download */}
-      {settings?.showMobileAppSection ? (
+      {settings?.showMobileAppSection ||
+      settings?.mobileAppDownloadUrl ||
+      settings?.androidDownloadUrl ||
+      settings?.iosDownloadUrl ? (
         <section id="download" className="relative scroll-mt-20 px-6 py-24">
           <div className="mx-auto max-w-5xl">
             <div className="rounded-[2rem] border border-white/10 bg-white/[0.03] p-8 text-center backdrop-blur sm:p-12">
@@ -600,12 +603,23 @@ export default async function HomePage() {
                 Take SaurinkuData with you. Download the app for faster access to your wallet and services.
               </p>
               <div className="mt-8 flex flex-col justify-center gap-4 sm:flex-row">
+                {settings.mobileAppDownloadUrl ? (
+                  <a
+                    href={settings.mobileAppDownloadUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-gradient px-7 py-3.5 text-base font-semibold text-white shadow-lg shadow-emerald-600/30 transition-transform hover:scale-[1.03]"
+                  >
+                    <Download className="h-4 w-4" />
+                    Download app
+                  </a>
+                ) : null}
                 {settings.androidDownloadUrl ? (
                   <a
                     href={settings.androidDownloadUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-gradient px-7 py-3.5 text-base font-semibold text-white shadow-lg shadow-emerald-600/30 transition-transform hover:scale-[1.03]"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-7 py-3.5 text-base font-semibold text-slate-200 backdrop-blur transition-colors hover:border-white/20 hover:bg-white/10"
                   >
                     <Download className="h-4 w-4" />
                     Android
@@ -620,17 +634,6 @@ export default async function HomePage() {
                   >
                     <Download className="h-4 w-4" />
                     iPhone
-                  </a>
-                ) : null}
-                {settings.mobileAppDownloadUrl && !settings.androidDownloadUrl && !settings.iosDownloadUrl ? (
-                  <a
-                    href={settings.mobileAppDownloadUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-gradient px-7 py-3.5 text-base font-semibold text-white shadow-lg shadow-emerald-600/30 transition-transform hover:scale-[1.03]"
-                  >
-                    <Download className="h-4 w-4" />
-                    Download app
                   </a>
                 ) : null}
               </div>

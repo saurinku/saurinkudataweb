@@ -91,7 +91,7 @@ export default function AdminLandingPage() {
             <div>
               <p className="text-sm font-semibold">Show the mobile app section</p>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Turns the download section on or off on the landing page.
+                Turns the download section on or off. It also appears automatically when you add a download link.
               </p>
             </div>
             <Switch
