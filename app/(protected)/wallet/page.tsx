@@ -111,6 +111,9 @@ interface DynamicAccountResult {
   transactionReference: string;
 }
 
+const AUTO_CHECK_INTERVAL_MS = 15_000;
+const AUTO_CHECK_MAX_MS = 5 * 60 * 1000;
+
 interface FundingRequeryResult {
   status: "credited" | "already-completed" | "still-pending" | "failed" | "no-transaction" | "not-monnify";
   reference: string;
@@ -133,6 +136,7 @@ export default function WalletPage() {
   const [dynamicResult, setDynamicResult] = useState<DynamicAccountResult | null>(null);
   const [dynamicCheck, setDynamicCheck] = useState<FundingRequeryResult | null>(null);
   const [autoChecking, setAutoChecking] = useState(false);
+  const [autoCheckStartedAt, setAutoCheckStartedAt] = useState<number | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const limit = 20;
@@ -194,6 +198,7 @@ export default function WalletPage() {
       setDynamicResult(res);
       setDynamicCheck(null);
       setAutoChecking(false);
+      setAutoCheckStartedAt(null);
       queryClient.invalidateQueries({ queryKey: ["wallet"] });
       queryClient.invalidateQueries({ queryKey: ["funding"] });
       queryClient.invalidateQueries({ queryKey: ["wallet", "ledger"] });
@@ -234,9 +239,24 @@ export default function WalletPage() {
     if (!autoChecking || !dynamicResult) return;
     const status = dynamicCheck?.status;
     if (status === "credited" || status === "already-completed" || status === "failed") return;
-    const timer = setTimeout(() => checkDynamic(dynamicResult.reference), 15000);
+    const startedAt = autoCheckStartedAt ?? Date.now();
+    let deadline = startedAt + AUTO_CHECK_MAX_MS;
+    const expiresAt = dynamicResult.expiresOn ? new Date(dynamicResult.expiresOn).getTime() : NaN;
+    if (Number.isFinite(expiresAt) && expiresAt < deadline) deadline = expiresAt;
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      setAutoChecking(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (Date.now() >= deadline) {
+        setAutoChecking(false);
+        return;
+      }
+      checkDynamic(dynamicResult.reference);
+    }, Math.min(AUTO_CHECK_INTERVAL_MS, remaining));
     return () => clearTimeout(timer);
-  }, [autoChecking, dynamicResult, dynamicCheck, checkDynamic]);
+  }, [autoChecking, dynamicResult, dynamicCheck, autoCheckStartedAt, checkDynamic]);
 
   const couponMutation = useMutation({
     mutationFn: async () => {
@@ -607,6 +627,7 @@ export default function WalletPage() {
                             onClick={() => {
                               if (!dynamicResult) return;
                               setAutoChecking(true);
+                              setAutoCheckStartedAt(Date.now());
                               checkDynamic(dynamicResult.reference);
                               queryClient.invalidateQueries({ queryKey: ["wallet"] });
                               queryClient.invalidateQueries({ queryKey: ["funding"] });
@@ -624,6 +645,7 @@ export default function WalletPage() {
                               setDynamicResult(null);
                               setDynamicCheck(null);
                               setAutoChecking(false);
+                              setAutoCheckStartedAt(null);
                               setDynamicAmount("");
                             }}
                           >
