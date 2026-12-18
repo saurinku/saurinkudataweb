@@ -237,8 +237,8 @@ export default async function HomePage() {
                   settings.heroTitle
                 ) : (
                   <>
-                    Airtime, data & bills —{" "}
-                    <span className="gradient-text">sorted in seconds.</span>
+                    Airtime, data & bills —
+                    <span className="gradient-text"> sorted in seconds.</span>
                   </>
                 )}
               </h1>
