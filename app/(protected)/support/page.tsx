@@ -250,7 +250,7 @@ export default function SupportPage() {
 
       {whatsappLines.length > 0 && (
         <Card className="border-[#25D366]/40 bg-[#25D366]/[0.06]">
-          <CardContent className="flex flex-wrap items-center gap-4 p-5">
+          <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#25D366]/20 text-[#128C7E]">
               <MessageCircle className="h-5 w-5" />
             </span>
@@ -265,7 +265,7 @@ export default function SupportPage() {
               </p>
             </div>
             <Button
-              className="bg-[#25D366] text-white shadow-sm shadow-[#25D366]/30 hover:bg-[#20bd5a]"
+              className="w-full bg-[#25D366] text-white shadow-sm shadow-[#25D366]/30 hover:bg-[#20bd5a] sm:w-auto"
               onClick={() => {
                 setWhatsappResult(null);
                 setWhatsappOpen(true);
