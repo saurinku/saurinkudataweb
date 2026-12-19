@@ -745,7 +745,13 @@ export default function WalletPage() {
                         <label className="text-xs text-muted-foreground">Coupon code</label>
                         <Input
                           value={couponCode}
-                          onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                          onChange={(e) => {
+                            const raw = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+                            let formatted = raw;
+                            if (raw.length > 3) formatted = `${raw.slice(0, 3)}-${raw.slice(3)}`;
+                            if (raw.length > 7) formatted = `${formatted.slice(0, 8)}-${raw.slice(7)}`;
+                            setCouponCode(formatted.slice(0, 13));
+                          }}
                           placeholder="SRK-XXXX-XXXX"
                         />
                       </div>
