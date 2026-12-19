@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { api, clearSession, getApiError } from "@/lib/api";
+import { api, clearSession, getApiError, setTokens, getAccessToken } from "@/lib/api";
 
 interface User {
   id: string;
@@ -51,7 +51,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // page scripts cannot read the tokens.
   useEffect(() => {
     let cancelled = false;
-    clearSession();
 
     if (PUBLIC_PATHS.some((path) => pathname === path)) {
       setIsLoading(false);
@@ -93,7 +92,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // Clear any stale session data before logging in
         clearSession();
         const { data } = await api.post("/auth/login", { email, password });
-        const { user: userData } = data.data as { user: User };
+        const { user: userData, tokens } = data.data as { user: User; tokens?: { accessToken: string; refreshToken: string } };
+        if (tokens?.accessToken && tokens?.refreshToken) {
+          setTokens(tokens.accessToken, tokens.refreshToken);
+        }
         setUser(userData);
         router.replace("/dashboard");
       } catch (error) {
@@ -115,7 +117,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }) => {
       try {
         clearSession();
-        await api.post("/auth/register", registerData);
+        const { data } = await api.post("/auth/register", registerData);
+        const tokens = data?.data?.tokens as { accessToken: string; refreshToken: string } | undefined;
+        if (tokens?.accessToken && tokens?.refreshToken) {
+          setTokens(tokens.accessToken, tokens.refreshToken);
+        }
       } catch (error) {
         throw new Error(getApiError(error));
       }
@@ -125,7 +131,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
-      await api.post("/auth/logout");
+      await api.post("/auth/logout", {}, { headers: { Authorization: `Bearer ${getAccessToken()}` } });
     } catch {
       // Best-effort: revoke server-side session, but always log out locally
     } finally {
