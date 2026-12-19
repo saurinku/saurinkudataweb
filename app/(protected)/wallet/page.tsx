@@ -747,10 +747,24 @@ export default function WalletPage() {
                           value={couponCode}
                           onChange={(e) => {
                             const raw = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+                            // Prefix is the leading letters; the rest is two 4-char groups.
+                            // This supports custom prefixes of any length.
                             let formatted = raw;
-                            if (raw.length > 3) formatted = `${raw.slice(0, 3)}-${raw.slice(3)}`;
-                            if (raw.length > 7) formatted = `${formatted.slice(0, 8)}-${raw.slice(7)}`;
-                            setCouponCode(formatted.slice(0, 13));
+                            const match = raw.match(/^([A-Z]+)([A-Z0-9]{0,8})$/);
+                            if (match) {
+                              const prefix = match[1];
+                              const rest = match[2];
+                              formatted = prefix;
+                              if (rest.length > 0) formatted += `-${rest.slice(0, 4)}`;
+                              if (rest.length > 4) formatted += `-${rest.slice(4, 8)}`;
+                            } else if (raw.length >= 10) {
+                              const rest = raw.slice(-8);
+                              const prefix = raw.slice(0, -8);
+                              if (prefix.length >= 2) {
+                                formatted = `${prefix}-${rest.slice(0, 4)}-${rest.slice(4, 8)}`;
+                              }
+                            }
+                            setCouponCode(formatted.slice(0, 24));
                           }}
                           placeholder="SRK-XXXX-XXXX"
                         />
