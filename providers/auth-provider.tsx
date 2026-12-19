@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { api, clearSession, getApiError, setTokens, getAccessToken } from "@/lib/api";
+import { api, clearSession, getApiError } from "@/lib/api";
 
 interface User {
   id: string;
@@ -16,15 +16,11 @@ interface User {
   referralCode?: string;
 }
 
-interface AuthContextType {
+const AuthContext = createContext<{
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  /**
-   * Creates the account. No session is started — the user must verify the
-   * email link and the WhatsApp code before signing in.
-   */
   register: (data: {
     firstName: string;
     lastName: string;
@@ -35,9 +31,7 @@ interface AuthContextType {
     referralCode?: string;
   }) => Promise<void>;
   logout: () => Promise<void>;
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+} | undefined>(undefined);
 
 const PUBLIC_PATHS = ["/", "/login", "/register", "/forgot-password", "/reset-password", "/verify"];
 
@@ -47,10 +41,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
 
-  // Ask the API who is signed in. The session lives in httpOnly cookies, so
-  // page scripts cannot read the tokens.
   useEffect(() => {
     let cancelled = false;
+    clearSession();
 
     if (PUBLIC_PATHS.some((path) => pathname === path)) {
       setIsLoading(false);
@@ -71,12 +64,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-    // Read once on mount; later navigation keeps the current user state.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // The api interceptor clears the session when a refresh fails; react here by
-  // resetting state and routing to login (soft navigation).
   useEffect(() => {
     const onSessionExpired = () => {
       setUser(null);
@@ -89,13 +78,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = useCallback(
     async (email: string, password: string) => {
       try {
-        // Clear any stale session data before logging in
         clearSession();
         const { data } = await api.post("/auth/login", { email, password });
-        const { user: userData, tokens } = data.data as { user: User; tokens?: { accessToken: string; refreshToken: string } };
-        if (tokens?.accessToken && tokens?.refreshToken) {
-          setTokens(tokens.accessToken, tokens.refreshToken);
-        }
+        const { user: userData } = data.data as { user: User };
         setUser(userData);
         router.replace("/dashboard");
       } catch (error) {
@@ -117,11 +102,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }) => {
       try {
         clearSession();
-        const { data } = await api.post("/auth/register", registerData);
-        const tokens = data?.data?.tokens as { accessToken: string; refreshToken: string } | undefined;
-        if (tokens?.accessToken && tokens?.refreshToken) {
-          setTokens(tokens.accessToken, tokens.refreshToken);
-        }
+        await api.post("/auth/register", registerData);
       } catch (error) {
         throw new Error(getApiError(error));
       }
@@ -131,7 +112,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
-      await api.post("/auth/logout", {}, { headers: { Authorization: `Bearer ${getAccessToken()}` } });
+      await api.post("/auth/logout");
     } catch {
       // Best-effort: revoke server-side session, but always log out locally
     } finally {

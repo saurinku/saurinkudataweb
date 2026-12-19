@@ -2,72 +2,35 @@ import axios, { AxiosError, type AxiosRequestConfig } from 'axios';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
 
-const ACCESS_TOKEN_KEY = 'saurinku_access_token';
-const REFRESH_TOKEN_KEY = 'saurinku_refresh_token';
-
-export function getAccessToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem(ACCESS_TOKEN_KEY);
-}
-
-export function getRefreshToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem(REFRESH_TOKEN_KEY);
-}
-
-export function setTokens(accessToken: string, refreshToken: string): void {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-  localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
-}
-
-export function clearTokens(): void {
-  if (typeof window === 'undefined') return;
-  localStorage.removeItem(ACCESS_TOKEN_KEY);
-  localStorage.removeItem(REFRESH_TOKEN_KEY);
-  localStorage.removeItem('accessToken');
-  localStorage.removeItem('refreshToken');
-  localStorage.removeItem('user');
-}
-
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
+  // The API sets the session in httpOnly cookies. Send them on every request.
+  withCredentials: true,
 });
 
-// Attach the bearer token (when present) to every request.
-api.interceptors.request.use((config) => {
-  const token = getAccessToken();
-  if (token) {
-    config.headers = config.headers || {};
-    (config.headers as Record<string, string>).Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
-
+// Endpoints that must never trigger the refresh/retry flow
 const AUTH_URLS = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout'];
 
 let refreshPromise: Promise<boolean> | null = null;
 
 async function refreshAccessToken(): Promise<boolean> {
+  // Single-flight: concurrent 401s share one refresh call
   if (refreshPromise) return refreshPromise;
   refreshPromise = (async () => {
     try {
-      const refreshToken = getRefreshToken();
-      if (!refreshToken) return false;
       const { data } = await axios.post(
-        `${API_BASE_URL}/auth/refresh`,
-        { refreshToken },
-        { headers: { 'Content-Type': 'application/json' } },
+        '/auth/refresh',
+        {},
+        {
+          baseURL: API_BASE_URL,
+          withCredentials: true,
+          headers: { 'Content-Type': 'application/json' },
+        },
       );
-      const tokens = data?.data?.tokens;
-      if (tokens?.accessToken && tokens?.refreshToken) {
-        setTokens(tokens.accessToken, tokens.refreshToken);
-        return true;
-      }
-      return false;
+      return !!data?.success;
     } catch {
       return false;
     } finally {
@@ -83,29 +46,27 @@ api.interceptors.response.use(
     const originalConfig = error.config as (AxiosRequestConfig & { _retried?: boolean }) | undefined;
     const url = originalConfig?.url ?? '';
 
+    // Don't refresh on auth endpoints themselves, or if we've already retried once
     const isAuthUrl = AUTH_URLS.some((u) => url.includes(u));
     if (!isAuthUrl && originalConfig && !originalConfig._retried && error.response?.status === 401) {
       originalConfig._retried = true;
       const refreshed = await refreshAccessToken();
       if (refreshed) {
-        const token = getAccessToken();
-        if (token) {
-          originalConfig.headers = originalConfig.headers || {};
-          (originalConfig.headers as Record<string, string>).Authorization = `Bearer ${token}`;
-        }
         return api.request(originalConfig);
       }
-      clearTokens();
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('auth:logout'));
-      }
+      // Refresh failed — the session is genuinely dead. Only then redirect.
+      clearSession();
+      window.dispatchEvent(new Event('auth:logout'));
     }
     return Promise.reject(error);
   },
 );
 
 export function clearSession(): void {
-  clearTokens();
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem('accessToken');
+  localStorage.removeItem('refreshToken');
+  localStorage.removeItem('user');
 }
 
 export function getApiError(error: unknown): string {
@@ -118,6 +79,7 @@ export function getApiError(error: unknown): string {
     if (Array.isArray(message)) return message[0];
     return message || 'An error occurred';
   }
+  // The auth provider passes the API message on as a plain Error.
   if (error instanceof Error && error.message) return error.message;
   return 'An unexpected error occurred';
 }

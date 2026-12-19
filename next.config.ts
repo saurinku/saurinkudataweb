@@ -1,12 +1,15 @@
 import path from "node:path";
 import type { NextConfig } from "next";
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1";
-let apiOrigin = "http://localhost:3000";
+const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api/v1';
+let apiOrigin = '';
 try {
-  apiOrigin = new URL(apiUrl).origin;
+  // Relative values (e.g. /api/v1) have no origin; fall back to 'self'.
+  if (/^https?:\/\//i.test(apiUrl)) {
+    apiOrigin = new URL(apiUrl).origin;
+  }
 } catch {
-  // Keep the local default when the URL is not valid.
+  // Keep empty origin when the URL is not valid.
 }
 
 const contentSecurityPolicy = [
@@ -15,16 +18,26 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' ${apiOrigin} https:`,
+  `connect-src 'self' ${apiOrigin} https:`.trim(),
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
 ].join("; ");
 
+const upstream = process.env.API_UPSTREAM_URL || 'https://saurinkudataapi-production.up.railway.app';
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   turbopack: {
     root: path.resolve(__dirname, '../..'),
+  },
+  async rewrites() {
+    return [
+      {
+        source: '/api/v1/:path*',
+        destination: `${upstream}/api/v1/:path*`,
+      },
+    ];
   },
   async headers() {
     return [
