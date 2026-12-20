@@ -175,6 +175,7 @@ export default function AdminCouponsPage() {
   const [bulkKind, setBulkKind] = useState<"FREE" | "PURCHASED">("FREE");
   const [bulkExpiresAt, setBulkExpiresAt] = useState("");
   const [bulkPrefix, setBulkPrefix] = useState("");
+  const [bulkCodes, setBulkCodes] = useState("");
   const [bulkNote, setBulkNote] = useState("");
   const [bulkResult, setBulkResult] = useState<BulkResult | null>(null);
 
@@ -260,7 +261,11 @@ export default function AdminCouponsPage() {
 
   const bulkMutation = useMutation({
     mutationFn: async () => {
-      const qty = Math.trunc(Number(quantity));
+      const customCodes = bulkCodes
+        .split(/[\s,;]+/)
+        .map((value) => value.trim().toUpperCase())
+        .filter(Boolean);
+      const qty = customCodes.length || Math.trunc(Number(quantity));
       if (!Number.isFinite(qty) || qty < 1 || qty > 500) {
         throw new Error("Quantity must be between 1 and 500.");
       }
@@ -273,7 +278,8 @@ export default function AdminCouponsPage() {
         kind: bulkKind,
         amountMode: bulkAmountMode,
         expiresAt: bulkExpiresAt.trim() || undefined,
-        prefix: bulkPrefix.trim() || undefined,
+        prefix: customCodes.length ? undefined : bulkPrefix.trim() || undefined,
+        codes: customCodes.length ? customCodes : undefined,
         note: bulkNote.trim() || undefined,
       };
       if (bulkAmountMode === "FIXED") {
@@ -318,6 +324,7 @@ export default function AdminCouponsPage() {
       setBulkAmounts("");
       setQuantity("10");
       setBulkPrefix("");
+      setBulkCodes("");
       setBulkNote("");
       setBulkExpiresAt("");
       setEventName("");
@@ -620,6 +627,7 @@ export default function AdminCouponsPage() {
                   min={1}
                   max={500}
                   value={quantity}
+                  disabled={bulkCodes.trim().length > 0}
                   onChange={(e) => setQuantity(e.target.value)}
                 />
               </div>
@@ -723,6 +731,20 @@ export default function AdminCouponsPage() {
                   onChange={(e) => setBulkPrefix(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""))}
                   maxLength={12}
                 />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="bulkCodes">Custom codes (optional)</Label>
+                <textarea
+                  id="bulkCodes"
+                  rows={3}
+                  placeholder="ILOVEYOU, WELCOME2027, LAGOS-ABCD-EFGH"
+                  value={bulkCodes}
+                  onChange={(e) => setBulkCodes(e.target.value)}
+                  className="flex w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm uppercase shadow-sm transition-all placeholder:text-muted-foreground/70 focus-visible:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Enter exact codes separated by commas or new lines. Each code must be 8 to 24 characters (letters, numbers, dash or underscore). When you add custom codes, the prefix is ignored and the quantity is the number of codes.
+                </p>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="bulkNote">Note (optional)</Label>

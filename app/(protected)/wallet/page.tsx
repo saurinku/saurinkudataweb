@@ -746,23 +746,24 @@ export default function WalletPage() {
                         <Input
                           value={couponCode}
                           onChange={(e) => {
-                            const raw = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
-                            // Prefix is the leading letters; the rest is two 4-char groups.
-                            // This supports custom prefixes of any length.
-                            let formatted = raw;
-                            const match = raw.match(/^([A-Z]+)([A-Z0-9]{0,8})$/);
-                            if (match) {
-                              const prefix = match[1];
-                              const rest = match[2];
-                              formatted = prefix;
-                              if (rest.length > 0) formatted += `-${rest.slice(0, 4)}`;
-                              if (rest.length > 4) formatted += `-${rest.slice(4, 8)}`;
-                            } else if (raw.length >= 10) {
-                              const rest = raw.slice(-8);
-                              const prefix = raw.slice(0, -8);
-                              if (prefix.length >= 2) {
-                                formatted = `${prefix}-${rest.slice(0, 4)}-${rest.slice(4, 8)}`;
-                              }
+                            // Keep letters, numbers, dash and underscore so custom codes work.
+                            const cleaned = e.target.value
+                              .toUpperCase()
+                              .replace(/[^A-Z0-9_-]/g, "");
+                            const compact = cleaned.replace(/[-_]/g, "");
+                            const isDefaultPrefix =
+                              compact.startsWith("SRK") && compact.length <= 11;
+                            // Preserve any code that already uses its own separators (custom codes).
+                            if (cleaned !== compact && !isDefaultPrefix) {
+                              setCouponCode(cleaned.slice(0, 24));
+                              return;
+                            }
+                            // Auto-format the default SRK-XXXX-XXXX pattern with dashes.
+                            let formatted = compact;
+                            if (isDefaultPrefix) {
+                              formatted = compact.slice(0, 3);
+                              if (compact.length > 3) formatted += `-${compact.slice(3, 7)}`;
+                              if (compact.length > 7) formatted += `-${compact.slice(7, 11)}`;
                             }
                             setCouponCode(formatted.slice(0, 24));
                           }}
