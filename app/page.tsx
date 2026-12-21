@@ -22,10 +22,12 @@ import {
   ChevronRight,
   Star,
   GraduationCap,
-  ShieldCheck,
   Ticket,
   Headphones,
   Download,
+  Mail,
+  MessageCircle,
+  MapPin,
 } from "lucide-react";
 
 async function getLandingSettings() {
@@ -104,13 +106,6 @@ const services = [
     description:
       "Buy WAEC and other exam result checker PINs instantly, ready to use right away.",
     accent: "violet",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Insurance",
-    description:
-      "Buy motor insurance and other cover options with instant confirmation and proof.",
-    accent: "emerald",
   },
   {
     icon: Ticket,
@@ -218,6 +213,7 @@ export default async function HomePage() {
             <a href="#how" className="transition-colors hover:text-white">How it works</a>
             <a href="#why" className="transition-colors hover:text-white">Why us</a>
             <a href="#faq" className="transition-colors hover:text-white">FAQ</a>
+            <a href="#contact" className="transition-colors hover:text-white">Contact</a>
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3">
@@ -705,6 +701,58 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Contact */}
+      <section id="contact" className="relative scroll-mt-20 border-t border-white/5 px-6 py-16">
+        <div className="mx-auto max-w-7xl">
+          <div className="mx-auto max-w-2xl text-center">
+            <span className="text-sm font-semibold uppercase tracking-widest text-emerald-400">Contact us</span>
+            <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+              We are here to <span className="gradient-text">help</span>
+            </h2>
+          </div>
+
+          <div className="mt-10 grid gap-5 sm:grid-cols-3">
+            <a
+              href="mailto:saurinkudata@gmail.com"
+              className="group flex items-start gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur transition-colors hover:border-emerald-400/30"
+            >
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300">
+                <Mail className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-white">Email</p>
+                <p className="mt-1 break-all text-sm text-slate-400 group-hover:text-slate-200">saurinkudata@gmail.com</p>
+              </div>
+            </a>
+
+            <a
+              href="https://wa.me/2347067859257"
+              target="_blank"
+              rel="noreferrer"
+              className="group flex items-start gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur transition-colors hover:border-emerald-400/30"
+            >
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300">
+                <MessageCircle className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-white">WhatsApp</p>
+                <p className="mt-1 text-sm text-slate-400 group-hover:text-slate-200">07067859257</p>
+              </div>
+            </a>
+
+            <div className="flex items-start gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-6 backdrop-blur">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300">
+                <MapPin className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-white">Address</p>
+                <p className="mt-1 text-sm text-slate-400">No L4 Yamusa Road, Kawo, Kaduna</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Footer */}
       <footer className="relative border-t border-white/5 px-6 py-12">
         <div className="mx-auto max-w-7xl">
@@ -723,6 +771,7 @@ export default async function HomePage() {
               <a href="#how" className="transition-colors hover:text-white">How it works</a>
               <a href="#why" className="transition-colors hover:text-white">Why us</a>
               <a href="#faq" className="transition-colors hover:text-white">FAQ</a>
+              <a href="#contact" className="transition-colors hover:text-white">Contact</a>
               <Link href="/login" className="transition-colors hover:text-white">Login</Link>
             </nav>
 
