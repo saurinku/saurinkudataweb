@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { LandingTracker } from "@/components/landing/tracker";
 import { TrackedLink } from "@/components/landing/tracked-link";
+import { PwaInstallBanner } from "@/components/pwa-install";
 import {
   Smartphone,
   Wifi,
@@ -195,18 +196,19 @@ export default async function HomePage() {
   return (
          <div className="relative flex min-h-screen flex-col overflow-x-clip bg-[#060a09] text-slate-100">
       <LandingTracker />
+      <PwaInstallBanner />
       {/* Ambient background */}
       <div className="pointer-events-none fixed inset-0 bg-mesh-dark" />
       <div className="pointer-events-none fixed inset-0 bg-grid-faint" />
 
       {/* Header */}
       <header className="fixed inset-x-0 top-0 z-50 border-b border-white/5 glass-dark">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-          <Link href="/" className="flex items-center gap-2.5">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6">
+          <Link href="/" className="flex items-center gap-2 sm:gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-gradient shadow-lg shadow-emerald-500/30">
               <Bolt className="h-4 w-4 text-white" />
             </span>
-            <span className="text-lg font-bold tracking-tight">
+            <span className="text-base font-bold tracking-tight sm:text-lg">
               Saurinku<span className="gradient-text">Data</span>
             </span>
           </Link>
@@ -218,18 +220,19 @@ export default async function HomePage() {
             <a href="#faq" className="transition-colors hover:text-white">FAQ</a>
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <Link
               href="/login"
-              className="hidden text-sm font-medium text-slate-300 transition-colors hover:text-white sm:block"
+              className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm font-semibold text-slate-200 transition-colors hover:border-white/20 hover:bg-white/10 sm:px-4"
             >
               Login
             </Link>
             <Link
               href="/register"
-              className="rounded-xl bg-brand-gradient px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-emerald-600/30 transition-transform hover:scale-[1.03] active:scale-[0.98]"
+              className="rounded-xl bg-brand-gradient px-3 py-2 text-sm font-semibold text-white shadow-lg shadow-emerald-600/30 transition-transform hover:scale-[1.03] active:scale-[0.98] sm:px-4"
             >
-              Get Started
+              <span className="sm:hidden">Sign up</span>
+              <span className="hidden sm:inline">Get Started</span>
             </Link>
           </div>
         </div>
@@ -282,6 +285,13 @@ export default async function HomePage() {
                   Explore services
                 </a>
               </div>
+
+              <p className="animate-fade-up-4 mt-5 text-sm text-slate-400">
+                Already have an account?{" "}
+                <Link href="/login" className="font-semibold text-emerald-300 transition-colors hover:text-emerald-200">
+                  Sign in
+                </Link>
+              </p>
 
               <div className="animate-fade-up-4 mt-10 flex items-center gap-6 text-sm text-slate-500">
                 <div className="flex items-center gap-1.5">
