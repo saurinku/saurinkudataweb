@@ -96,8 +96,8 @@ function AirtimePageInner() {
   const amountKobo = Number.isFinite(enteredAmount) && enteredAmount > 0 ? Math.round(enteredAmount * 100) : 0;
   const payableKobo = pricedTotal(amountKobo, pricingRule);
   const differenceKobo = payableKobo - amountKobo;
-  const availableKobo = Number(wallet?.available ?? 0);
-  const insufficientBalance = amountKobo > 0 && availableKobo < payableKobo;
+  const availableKobo = wallet ? Number(wallet.available ?? 0) : null;
+  const insufficientBalance = amountKobo > 0 && availableKobo !== null && availableKobo < payableKobo;
 
   const purchaseMutation = useMutation({
     mutationFn: async (data: AirtimeForm) => {
@@ -241,7 +241,7 @@ function AirtimePageInner() {
                   </div>
                   {insufficientBalance && (
                     <p className="text-xs font-medium text-destructive">
-                      Your balance ({formatNaira(availableKobo)}) is lower than the amount to pay.{" "}
+                      Your balance ({formatNaira(availableKobo ?? 0)}) is lower than the amount to pay.{" "}
                       <Link href="/wallet" className="underline">Add money</Link>
                     </p>
                   )}
@@ -277,7 +277,7 @@ function AirtimePageInner() {
               {errors.pin && <p className="text-sm text-destructive">{errors.pin.message}</p>}
             </div>
 
-            <Button type="submit" className="w-full" size="lg" disabled={purchaseMutation.isPending}>
+            <Button type="submit" className="w-full" size="lg" disabled={purchaseMutation.isPending || insufficientBalance}>
               {purchaseMutation.isPending ? (
                 <>
                   <Loader2 className="animate-spin" />
