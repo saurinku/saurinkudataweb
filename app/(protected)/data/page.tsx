@@ -11,7 +11,7 @@ import { Wifi, Loader2, CheckCircle2 } from "lucide-react";
 import { api, getApiError } from "@/lib/api";
 import { useServiceVisible } from "@/lib/pricing";
 import { ServiceUnavailable } from "@/components/service-unavailable";
-import { formatNaira, generateIdempotencyKey, normalizePhoneNumber } from "@/lib/utils";
+import { detectNigerianNetwork, formatNaira, generateIdempotencyKey, normalizePhoneNumber } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { PinRequiredNotice } from "@/components/purchase/pin-required-notice";
 import { Button } from "@/components/ui/button";
@@ -80,6 +80,12 @@ function DataPageInner() {
   });
 
   const validityOptions = ['', '1 day', '7 days', '30 days'] as const;
+
+  const selectedNetworkCode = watch("networkCode");
+  const detectedNetwork = detectNigerianNetwork(watch("phoneNumber") ?? "");
+  const networkMismatch = Boolean(detectedNetwork && selectedNetworkCode && detectedNetwork !== selectedNetworkCode);
+  const networkName = (code?: string | null) =>
+    networks?.find((n: { code: string; name: string }) => n.code === code)?.name ?? code ?? "";
 
   interface PlanData { id: string; name?: string; price?: number; validity?: string }
   const filteredPlans: PlanData[] = ((plans ?? []) as PlanData[]).filter((plan) => {
@@ -195,6 +201,11 @@ function DataPageInner() {
               <Label htmlFor="phoneNumber">Phone Number</Label>
               <Input id="phoneNumber" type="tel" placeholder="0803… or +234…" {...register("phoneNumber")} />
               {errors.phoneNumber && <p className="text-sm text-destructive">{errors.phoneNumber.message}</p>}
+              {networkMismatch && (
+                <p className="text-sm text-amber-600 dark:text-amber-400">
+                  This number looks like {networkName(detectedNetwork)}, but you selected {networkName(selectedNetworkCode)}. Check the network before you buy.
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">

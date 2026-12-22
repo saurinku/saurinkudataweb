@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -9,7 +9,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Smartphone, Loader2, CheckCircle2 } from "lucide-react";
 import { api, getApiError } from "@/lib/api";
-import { formatNaira, generateIdempotencyKey, normalizePhoneNumber, sanitizeNumericInput } from "@/lib/utils";
+import { detectNigerianNetwork, formatNaira, generateIdempotencyKey, normalizePhoneNumber, sanitizeNumericInput } from "@/lib/utils";
 import { pricedTotal, useServiceRule, useServiceVisible } from "@/lib/pricing";
 import { ServiceUnavailable } from "@/components/service-unavailable";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,6 +20,8 @@ import { PinInput } from "@/components/ui/pin-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/components/ui/use-toast";
+
+const QUICK_AMOUNTS = [100, 200, 500, 1000] as const;
 
 const airtimeSchema = z.object({
   networkCode: z.string().min(1, "Please select a network"),
@@ -69,6 +71,16 @@ function AirtimePageInner() {
     resolver: zodResolver(airtimeSchema),
     defaultValues: { amount: 0 },
   });
+
+  const phoneValue = watch("phoneNumber");
+
+  // Set the network from the phone prefix so the user does not pick a wrong one.
+  useEffect(() => {
+    const detected = detectNigerianNetwork(phoneValue ?? "");
+    if (detected && networks?.some((n: { code: string }) => n.code === detected)) {
+      setValue("networkCode", detected, { shouldValidate: true });
+    }
+  }, [phoneValue, networks, setValue]);
 
   // What the wallet will be charged for the amount typed, after the markup or
   // discount and the flat fee configured in Products & Pricing.
@@ -196,6 +208,21 @@ function AirtimePageInner() {
                   setValue("amount", next === "" ? Number.NaN : Number(next), { shouldValidate: true });
                 }}
               />
+              <div className="flex flex-wrap gap-2">
+                {QUICK_AMOUNTS.map((quick) => (
+                  <button
+                    key={quick}
+                    type="button"
+                    onClick={() => {
+                      setAmountText(String(quick));
+                      setValue("amount", quick, { shouldValidate: true });
+                    }}
+                    className={`rounded-full border px-3 py-1 text-sm font-medium transition-colors ${amountText === String(quick) ? "border-primary bg-primary text-primary-foreground" : "border-border bg-muted/50 text-foreground hover:bg-muted"}`}
+                  >
+                    {`\u20a6${quick}`}
+                  </button>
+                ))}
+              </div>
               {amountKobo > 0 && (
                 <div className="space-y-1">
                   <div className="flex items-center justify-between rounded-lg bg-muted/60 px-3 py-2">
