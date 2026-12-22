@@ -5,10 +5,11 @@ import Link from "next/link";
 import { Zap as Bolt, Loader2, CheckCircle2, ArrowRight } from "lucide-react";
 import { api, getApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "@/components/ui/use-toast";
+import { PASSWORD_MIN_LENGTH, passwordIssue } from "@/lib/password";
 
 export default function ResetPasswordPage() {
   const [token, setToken] = useState<string | null>(null);
@@ -25,6 +26,11 @@ export default function ResetPasswordPage() {
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
+    const issue = passwordIssue(password);
+    if (issue) {
+      toast({ title: "Choose a stronger password", description: issue, variant: "destructive" });
+      return;
+    }
     if (password !== confirmPassword) {
       toast({ title: "Passwords do not match", variant: "destructive" });
       return;
@@ -87,16 +93,15 @@ export default function ResetPasswordPage() {
           <>
             <h1 className="text-2xl font-bold tracking-tight">Choose a new password</h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Use at least 8 characters. This signs you out on every other device.
+              Use at least {PASSWORD_MIN_LENGTH} characters. This signs you out on every other device.
             </p>
 
             <form onSubmit={onSubmit} className="mt-8 space-y-5">
               <div className="space-y-2">
                 <Label htmlFor="password">New password</Label>
-                <Input
+                <PasswordInput
                   id="password"
-                  type="password"
-                  placeholder="••••••••"
+                  placeholder={`At least ${PASSWORD_MIN_LENGTH} characters`}
                   autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -105,10 +110,9 @@ export default function ResetPasswordPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="confirmPassword">Confirm password</Label>
-                <Input
+                <PasswordInput
                   id="confirmPassword"
-                  type="password"
-                  placeholder="••••••••"
+                  placeholder="Repeat your new password"
                   autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
@@ -119,7 +123,7 @@ export default function ResetPasswordPage() {
                 type="submit"
                 className="w-full"
                 size="lg"
-                disabled={submitting || password.length < 8}
+                disabled={submitting || password.length < PASSWORD_MIN_LENGTH}
               >
                 {submitting ? (
                   <>

@@ -139,8 +139,9 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={() => setBalanceVisible((v) => !v)}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
               title={balanceVisible ? "Hide balance" : "Show balance"}
+              aria-label={balanceVisible ? "Hide balance" : "Show balance"}
             >
               {balanceVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>

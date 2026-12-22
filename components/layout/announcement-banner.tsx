@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -191,7 +191,7 @@ function CloseButton({ onClose }: { onClose: () => void }) {
     <button
       type="button"
       onClick={onClose}
-      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-black/5 hover:text-foreground dark:hover:bg-white/10"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-black/5 hover:text-foreground dark:hover:bg-white/10"
       title="Close announcement"
       aria-label="Close announcement"
     >
@@ -200,11 +200,22 @@ function CloseButton({ onClose }: { onClose: () => void }) {
   );
 }
 
+const DISMISSED_KEY = "saurinku:closed-announcement";
+
 export function AnnouncementBanner() {
   const pathname = usePathname();
-  // Closing hides it for this view; the server decides whether it returns on
-  // the next load (hideAfterDismiss) or shows again while still live.
+  // A closed announcement stays closed for this browser session, so it does
+  // not block the dashboard on every reload. The server decides whether it
+  // comes back in a new session (hideAfterDismiss) or while it is still live.
   const [dismissedId, setDismissedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      setDismissedId(window.sessionStorage.getItem(DISMISSED_KEY));
+    } catch {
+      // Private mode or storage blocked: the banner still closes for this view.
+    }
+  }, []);
 
   const { data: announcement } = useQuery({
     queryKey: ["announcements", "active"],
@@ -229,6 +240,11 @@ export function AnnouncementBanner() {
 
   const close = () => {
     setDismissedId(announcement.id);
+    try {
+      window.sessionStorage.setItem(DISMISSED_KEY, announcement.id);
+    } catch {
+      // Ignore storage errors.
+    }
     dismiss.mutate(announcement.id);
   };
 

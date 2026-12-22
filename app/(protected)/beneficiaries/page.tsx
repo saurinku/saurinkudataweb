@@ -18,7 +18,7 @@ import { toast } from "@/components/ui/use-toast";
 const beneficiaryFormSchema = z.object({
   type: z.enum(["AIRTIME", "DATA", "CABLE", "ELECTRICITY"]),
   name: z.string().min(1, "Name is required").max(100),
-  identifier: z.string().min(1, "Required").max(50),
+  identifier: z.string().min(1, "Please enter the phone, smartcard or meter number").max(50),
   providerCode: z.string().optional(),
   networkCode: z.string().optional(),
 });
@@ -288,6 +288,7 @@ export default function BeneficiariesPage() {
                     <Button
                       variant="ghost"
                       size="icon"
+                      aria-label={`Delete ${b.name as string}`}
                       onClick={() => deleteMutation.mutate(b.id as string)}
                       disabled={deleteMutation.isPending}
                     >

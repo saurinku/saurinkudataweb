@@ -192,7 +192,11 @@ export default function TransactionsPage() {
                 <Inbox className="h-5 w-5 text-muted-foreground" />
               </span>
               <p className="mt-4 font-medium">No transactions found</p>
-              <p className="mt-1 text-sm text-muted-foreground">Try adjusting your filters or search.</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {status || serviceType || search
+                  ? "Try adjusting your filters or search."
+                  : "Your purchases, refunds and bonuses will show here."}
+              </p>
             </div>
           ) : (
             <Table>

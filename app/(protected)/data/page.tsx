@@ -16,6 +16,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PinRequiredNotice } from "@/components/purchase/pin-required-notice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/components/ui/use-toast";
@@ -245,12 +246,12 @@ function DataPageInner() {
 
             <div className="space-y-2">
               <Label htmlFor="pin">Transaction PIN</Label>
-              <Input
+              <PasswordInput
                 id="pin"
-                type="password"
                 inputMode="numeric"
                 maxLength={4}
-                placeholder="••••"
+                placeholder="Enter 4-digit PIN"
+                autoComplete="off"
                 {...register("pin")}
               />
               {errors.pin && <p className="text-sm text-destructive">{errors.pin.message}</p>}

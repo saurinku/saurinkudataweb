@@ -16,6 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PinRequiredNotice } from "@/components/purchase/pin-required-notice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/components/ui/use-toast";
@@ -152,7 +153,7 @@ function AirtimePageInner() {
 
       <Card className="border-border/70 shadow-md shadow-black/[0.03]">
         <CardContent className="p-7">
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             <div className="space-y-2">
               <Label>Network</Label>
               <Select
@@ -214,12 +215,12 @@ function AirtimePageInner() {
 
             <div className="space-y-2">
               <Label htmlFor="pin">Transaction PIN</Label>
-              <Input
+              <PasswordInput
                 id="pin"
-                type="password"
                 inputMode="numeric"
                 maxLength={4}
-                placeholder="••••"
+                placeholder="Enter 4-digit PIN"
+                autoComplete="off"
                 {...register("pin")}
               />
               {errors.pin && <p className="text-sm text-destructive">{errors.pin.message}</p>}

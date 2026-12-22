@@ -35,6 +35,31 @@ const AuthContext = createContext<{
 
 const PUBLIC_PATHS = ["/", "/login", "/register", "/forgot-password", "/reset-password", "/verify"];
 
+// Pages that need a session. Any other path is a 404 and must show the Not
+// Found page instead of sending the visitor to the login screen.
+const PROTECTED_PATHS = [
+  "/dashboard",
+  "/airtime",
+  "/data",
+  "/cable",
+  "/electricity",
+  "/education",
+  "/insurance",
+  "/transactions",
+  "/beneficiaries",
+  "/wallet",
+  "/kyc",
+  "/referrals",
+  "/notifications",
+  "/support",
+  "/profile",
+  "/admin",
+];
+
+function isProtectedPath(pathname: string): boolean {
+  return PROTECTED_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -45,7 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     clearSession();
 
-    if (PUBLIC_PATHS.some((path) => pathname === path)) {
+    if (PUBLIC_PATHS.some((path) => pathname === path) || !isProtectedPath(pathname)) {
       setIsLoading(false);
       return;
     }

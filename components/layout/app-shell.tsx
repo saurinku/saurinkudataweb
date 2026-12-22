@@ -31,7 +31,7 @@ import {
   Zap as Bolt,
   Globe,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useAuth } from "@/providers/auth-provider";
@@ -68,6 +68,60 @@ const secondaryItems = [
   { href: "/support", label: "Support", icon: LifeBuoy },
   { href: "/profile", label: "Profile", icon: User },
 ];
+
+const ROUTE_TITLES: Record<string, string> = {
+  "/dashboard": "Dashboard",
+  "/airtime": "Buy Airtime",
+  "/data": "Buy Data",
+  "/cable": "Cable TV",
+  "/electricity": "Electricity",
+  "/education": "Education PINs",
+  "/insurance": "Insurance",
+  "/transactions": "Transactions",
+  "/beneficiaries": "Beneficiaries",
+  "/wallet": "Wallet",
+  "/kyc": "KYC",
+  "/referrals": "Referrals",
+  "/notifications": "Notifications",
+  "/support": "Support",
+  "/profile": "Profile",
+  "/admin": "Admin Dashboard",
+  "/admin/users": "Manage Users",
+  "/admin/transactions": "All Transactions",
+  "/admin/providers": "Providers",
+  "/admin/products": "Products & Pricing",
+  "/admin/reports": "Reports",
+  "/admin/reconciliation": "Reconciliation",
+  "/admin/referrals": "Referral Programme",
+  "/admin/funding-fee": "Funding Fee",
+  "/admin/funding-methods": "Funding Methods",
+  "/admin/landing": "Landing Page",
+  "/admin/coupons": "Coupons",
+  "/admin/announcements": "Announcements",
+  "/admin/support": "Support Tickets",
+};
+
+function pageTitle(pathname: string): string {
+  if (ROUTE_TITLES[pathname]) return ROUTE_TITLES[pathname];
+  if (/^\/transactions\/[^/]+$/.test(pathname)) return "Transaction Receipt";
+  const parent = Object.keys(ROUTE_TITLES)
+    .filter((path) => pathname.startsWith(`${path}/`))
+    .sort((a, b) => b.length - a.length)[0];
+  return parent ? ROUTE_TITLES[parent] : "Dashboard";
+}
+
+/** True on screens wide enough to show the sidebar next to the content. */
+function useIsDesktop() {
+  const [isDesktop, setIsDesktop] = useState(true);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1024px)");
+    const update = () => setIsDesktop(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return isDesktop;
+}
 
 const adminItems = [
   { href: "/admin", label: "Admin Dashboard", icon: Shield },
@@ -113,7 +167,7 @@ function NavItem({
       href={item.href}
       onClick={onNavigate}
       className={cn(
-        "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
+        "group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
         isActive
           ? "bg-brand-gradient text-white shadow-md shadow-emerald-600/25"
           : "text-slate-400 hover:bg-white/5 hover:text-slate-100"
@@ -139,6 +193,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const isDesktop = useIsDesktop();
+  const sidebarHidden = !isDesktop && !sidebarOpen;
+
+  useEffect(() => {
+    document.title = `${pageTitle(pathname)} | SaurinkuData`;
+  }, [pathname]);
 
   const { data: unreadData } = useQuery({
     queryKey: ["notifications", "unread"],
@@ -189,6 +249,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Sidebar */}
       <aside
+        inert={sidebarHidden ? true : undefined}
+        aria-hidden={sidebarHidden ? true : undefined}
         className={cn(
           "fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-border/60 bg-[#0a100e] transition-transform duration-300 lg:static lg:translate-x-0",
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
@@ -205,7 +267,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 Saurinku<span className="gradient-text">Data</span>
               </span>
             </Link>
-            <Button variant="ghost" size="icon" className="text-slate-400 hover:bg-white/5 hover:text-white lg:hidden" onClick={() => setSidebarOpen(false)}>
+            <Button variant="ghost" size="icon" aria-label="Close menu" className="text-slate-400 hover:bg-white/5 hover:text-white lg:hidden" onClick={() => setSidebarOpen(false)}>
               <X className="h-5 w-5" />
             </Button>
           </div>
@@ -297,16 +359,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </p>
                 <p className="truncate text-xs text-slate-500">{user?.email}</p>
               </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-slate-400 hover:bg-white/5 hover:text-rose-300"
-                onClick={logout}
-                title="Logout"
-              >
-                <LogOut className="h-4 w-4" />
-              </Button>
             </div>
+            <Button
+              variant="ghost"
+              className="mt-2 h-11 w-full justify-start gap-2 px-3 text-slate-400 hover:bg-white/5 hover:text-rose-300"
+              onClick={logout}
+            >
+              <LogOut className="h-4 w-4" />
+              Logout
+            </Button>
           </div>
         </div>
       </aside>
@@ -315,7 +376,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* Top bar */}
         <header className="flex h-16 shrink-0 items-center gap-4 border-b border-border/60 glass px-6">
-          <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setSidebarOpen(true)}>
+          <Button variant="ghost" size="icon" aria-label="Open menu" className="lg:hidden" onClick={() => setSidebarOpen(true)}>
             <Menu className="h-5 w-5" />
           </Button>
           <div className="flex-1" />

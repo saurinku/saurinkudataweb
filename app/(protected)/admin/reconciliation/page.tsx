@@ -175,11 +175,11 @@ export default function AdminReconciliationPage() {
           </Table>
           {total > limit && (
             <div className="flex items-center justify-end gap-2 p-4">
-              <Button variant="outline" size="icon" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+              <Button variant="outline" size="icon" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                 <ChevronLeft className="h-4 w-4" />
               </Button>
               <span className="text-sm text-muted-foreground">Page {page} of {maxPage}</span>
-              <Button variant="outline" size="icon" disabled={page >= maxPage} onClick={() => setPage((p) => p + 1)}>
+              <Button variant="outline" size="icon" aria-label="Next page" disabled={page >= maxPage} onClick={() => setPage((p) => p + 1)}>
                 <ChevronRight className="h-4 w-4" />
               </Button>
             </div>

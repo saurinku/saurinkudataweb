@@ -73,7 +73,7 @@ export default function AdminTransactionsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <form onSubmit={handleSearch} className="flex gap-2 flex-1">
           <Input placeholder="Search by reference…" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} className="flex-1" />
-          <Button type="submit" size="icon" variant="outline"><Search className="h-4 w-4" /></Button>
+          <Button type="submit" size="icon" variant="outline" aria-label="Search"><Search className="h-4 w-4" /></Button>
         </form>
         <Select value={status} onValueChange={(val) => { setStatus(val === "ALL" ? "" : val); setPage(1); }}>
           <SelectTrigger className="w-[150px]">

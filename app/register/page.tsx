@@ -13,9 +13,11 @@ import { api, getApiError } from "@/lib/api";
 import { trackLandingEvent } from "@/components/landing/tracker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/use-toast";
 import { normalizePhoneNumber } from "@/lib/utils";
+import { PASSWORD_MIN_LENGTH, strongPasswordSchema } from "@/lib/password";
 
 const registerSchema = z
   .object({
@@ -32,7 +34,7 @@ const registerSchema = z
       .trim()
       .transform(normalizePhoneNumber)
       .refine((value) => /^\+?[1-9]\d{6,14}$/.test(value), "Please enter a valid phone number"),
-    password: z.string().min(8, "Password must be at least 8 characters"),
+    password: strongPasswordSchema,
     confirmPassword: z.string(),
     referralCode: z.string().optional(),
   })
@@ -173,7 +175,7 @@ export default function RegisterPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5">
+          <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5" noValidate>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="firstName">First Name</Label>
@@ -214,15 +216,15 @@ export default function RegisterPage() {
               <p className="text-xs text-muted-foreground">You can type 0803… or +234…</p>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
-                <Input id="password" type="password" placeholder="••••••••" autoComplete="new-password" {...register("password")} />
+                <PasswordInput id="password" placeholder={`At least ${PASSWORD_MIN_LENGTH} characters`} autoComplete="new-password" {...register("password")} />
                 {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="confirmPassword">Confirm Password</Label>
-                <Input id="confirmPassword" type="password" placeholder="••••••••" autoComplete="new-password" {...register("confirmPassword")} />
+                <PasswordInput id="confirmPassword" placeholder="Repeat your password" autoComplete="new-password" {...register("confirmPassword")} />
                 {errors.confirmPassword && (
                   <p className="text-sm text-destructive">{errors.confirmPassword.message}</p>
                 )}

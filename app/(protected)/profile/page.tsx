@@ -13,14 +13,15 @@ import { ROLE_LABELS, userRoles } from "@/lib/roles";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/use-toast";
+import { PASSWORD_MIN_LENGTH, strongPasswordSchema } from "@/lib/password";
 
 const passwordSchema = z.object({
   currentPassword: z.string().min(1, "Current password is required"),
-  newPassword: z.string().min(8, "Password must be at least 8 characters"),
+  newPassword: strongPasswordSchema,
   confirmPassword: z.string(),
 }).refine((data) => data.newPassword === data.confirmPassword, {
   message: "Passwords do not match",
@@ -250,14 +251,14 @@ export default function ProfilePage() {
             <form onSubmit={changePinForm.handleSubmit((data) => changePinMutation.mutate(data))} className="max-w-sm space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="currentPin">Current PIN</Label>
-                <Input id="currentPin" type="password" inputMode="numeric" maxLength={4} {...changePinForm.register("currentPin")} />
+                <PasswordInput id="currentPin" inputMode="numeric" maxLength={4} placeholder="Enter current PIN" autoComplete="off" {...changePinForm.register("currentPin")} />
                 {changePinForm.formState.errors.currentPin && (
                   <p className="text-sm text-destructive">{changePinForm.formState.errors.currentPin.message}</p>
                 )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="newPin">New PIN</Label>
-                <Input id="newPin" type="password" inputMode="numeric" maxLength={4} {...changePinForm.register("newPin")} />
+                <PasswordInput id="newPin" inputMode="numeric" maxLength={4} placeholder="Enter new 4-digit PIN" autoComplete="off" {...changePinForm.register("newPin")} />
                 {changePinForm.formState.errors.newPin && (
                   <p className="text-sm text-destructive">{changePinForm.formState.errors.newPin.message}</p>
                 )}
@@ -275,21 +276,21 @@ export default function ProfilePage() {
               </p>
               <div className="space-y-2">
                 <Label htmlFor="pin">New PIN (4 digits)</Label>
-                <Input id="pin" type="password" inputMode="numeric" maxLength={4} {...setPinForm.register("pin")} />
+                <PasswordInput id="pin" inputMode="numeric" maxLength={4} placeholder="Enter 4-digit PIN" autoComplete="off" {...setPinForm.register("pin")} />
                 {setPinForm.formState.errors.pin && (
                   <p className="text-sm text-destructive">{setPinForm.formState.errors.pin.message}</p>
                 )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="confirmPin">Confirm PIN</Label>
-                <Input id="confirmPin" type="password" inputMode="numeric" maxLength={4} {...setPinForm.register("confirmPin")} />
+                <PasswordInput id="confirmPin" inputMode="numeric" maxLength={4} placeholder="Repeat the PIN" autoComplete="off" {...setPinForm.register("confirmPin")} />
                 {setPinForm.formState.errors.confirmPin && (
                   <p className="text-sm text-destructive">{setPinForm.formState.errors.confirmPin.message}</p>
                 )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="pinCurrentPassword">Account Password</Label>
-                <Input id="pinCurrentPassword" type="password" {...setPinForm.register("currentPassword")} />
+                <PasswordInput id="pinCurrentPassword" placeholder="Enter your account password" autoComplete="current-password" {...setPinForm.register("currentPassword")} />
                 {setPinForm.formState.errors.currentPassword && (
                   <p className="text-sm text-destructive">{setPinForm.formState.errors.currentPassword.message}</p>
                 )}
@@ -312,17 +313,17 @@ export default function ProfilePage() {
           <form onSubmit={handleSubmit((data) => changePasswordMutation.mutate(data))} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="currentPassword">Current Password</Label>
-              <Input id="currentPassword" type="password" {...register("currentPassword")} />
+              <PasswordInput id="currentPassword" placeholder="Enter your current password" autoComplete="current-password" {...register("currentPassword")} />
               {errors.currentPassword && <p className="text-sm text-destructive">{errors.currentPassword.message}</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="newPassword">New Password</Label>
-              <Input id="newPassword" type="password" {...register("newPassword")} />
+              <PasswordInput id="newPassword" placeholder={`At least ${PASSWORD_MIN_LENGTH} characters`} autoComplete="new-password" {...register("newPassword")} />
               {errors.newPassword && <p className="text-sm text-destructive">{errors.newPassword.message}</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="confirmPassword">Confirm New Password</Label>
-              <Input id="confirmPassword" type="password" {...register("confirmPassword")} />
+              <PasswordInput id="confirmPassword" placeholder="Repeat your new password" autoComplete="new-password" {...register("confirmPassword")} />
               {errors.confirmPassword && <p className="text-sm text-destructive">{errors.confirmPassword.message}</p>}
             </div>
             <Button type="submit" disabled={changePasswordMutation.isPending}>
@@ -361,6 +362,7 @@ export default function ProfilePage() {
                   <Button
                     variant="ghost"
                     size="icon"
+                    aria-label={`Revoke session on ${deviceLabel(session.userAgent as string | null)}`}
                     onClick={() => revokeSessionMutation.mutate(session.id as string)}
                     disabled={revokeSessionMutation.isPending}
                   >

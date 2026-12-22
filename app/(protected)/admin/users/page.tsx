@@ -133,7 +133,7 @@ export default function AdminUsersPage() {
 
       <form onSubmit={handleSearch} className="flex gap-2 max-w-md">
         <Input placeholder="Search by name or email..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} className="flex-1" />
-        <Button type="submit" size="icon" variant="outline"><Search className="h-4 w-4" /></Button>
+        <Button type="submit" size="icon" variant="outline" aria-label="Search"><Search className="h-4 w-4" /></Button>
       </form>
 
       <Card>

@@ -80,6 +80,13 @@ body {
   background: color-mix(in oklab, var(--primary) 25%, transparent);
 }
 
+/* Visible keyboard focus on links and plain buttons. Components with their
+   own focus ring win because layer utilities have higher priority. */
+:where(a, button, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 /* ---------- Scrollbar ---------- */
 * {
   scrollbar-width: thin;

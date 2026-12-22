@@ -555,8 +555,9 @@ export default function AdminAnnouncementsPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                          className="text-muted-foreground hover:text-foreground"
                           title="Edit announcement"
+                          aria-label={`Edit announcement ${announcement.title}`}
                           onClick={() => startEditing(announcement)}
                         >
                           <Pencil className="h-4 w-4" />
@@ -564,8 +565,9 @@ export default function AdminAnnouncementsPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                          className="text-muted-foreground hover:text-destructive"
                           title="Delete announcement"
+                          aria-label={`Delete announcement ${announcement.title}`}
                           disabled={deleteMutation.isPending}
                           onClick={() => deleteMutation.mutate(announcement.id)}
                         >
