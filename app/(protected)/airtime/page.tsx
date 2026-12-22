@@ -59,6 +59,14 @@ function AirtimePageInner() {
     },
   });
 
+  const { data: wallet } = useQuery({
+    queryKey: ["wallet"],
+    queryFn: async () => {
+      const { data } = await api.get("/wallet");
+      return data.data as { available: number };
+    },
+  });
+
   const {
     register,
     control,
@@ -88,6 +96,8 @@ function AirtimePageInner() {
   const amountKobo = Number.isFinite(enteredAmount) && enteredAmount > 0 ? Math.round(enteredAmount * 100) : 0;
   const payableKobo = pricedTotal(amountKobo, pricingRule);
   const differenceKobo = payableKobo - amountKobo;
+  const availableKobo = Number(wallet?.available ?? 0);
+  const insufficientBalance = amountKobo > 0 && availableKobo < payableKobo;
 
   const purchaseMutation = useMutation({
     mutationFn: async (data: AirtimeForm) => {
@@ -226,9 +236,15 @@ function AirtimePageInner() {
               {amountKobo > 0 && (
                 <div className="space-y-1">
                   <div className="flex items-center justify-between rounded-lg bg-muted/60 px-3 py-2">
-                    <span className="text-sm text-muted-foreground">Amount to pay</span>
-                    <span className="text-base font-bold tabular-nums">{formatNaira(payableKobo)}</span>
+                    <span className="text-xs text-muted-foreground">Amount to pay</span>
+                    <span className="text-sm font-semibold text-primary">{formatNaira(payableKobo)}</span>
                   </div>
+                  {insufficientBalance && (
+                    <p className="text-xs font-medium text-destructive">
+                      Your balance ({formatNaira(availableKobo)}) is lower than the amount to pay.{" "}
+                      <Link href="/wallet" className="underline">Add money</Link>
+                    </p>
+                  )}
                   {differenceKobo !== 0 && (
                     <p className="whitespace-nowrap text-xs font-bold text-destructive">
                       {differenceKobo > 0
