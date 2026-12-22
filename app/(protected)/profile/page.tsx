@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { User, Loader2, Monitor, Trash2, KeyRound, Lock } from "lucide-react";
@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/ui/password-input";
+import { PinInput } from "@/components/ui/pin-input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/use-toast";
@@ -251,14 +252,42 @@ export default function ProfilePage() {
             <form onSubmit={changePinForm.handleSubmit((data) => changePinMutation.mutate(data))} className="max-w-sm space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="currentPin">Current PIN</Label>
-                <PasswordInput id="currentPin" inputMode="numeric" maxLength={4} placeholder="Enter current PIN" autoComplete="off" {...changePinForm.register("currentPin")} />
+                <Controller
+                  control={changePinForm.control}
+                  name="currentPin"
+                  render={({ field }) => (
+                    <PinInput
+                      id="currentPin"
+                      name={field.name}
+                      value={field.value ?? ""}
+                      onValueChange={field.onChange}
+                      onBlur={field.onBlur}
+                      ref={field.ref}
+                      placeholder="Enter current PIN"
+                    />
+                  )}
+                />
                 {changePinForm.formState.errors.currentPin && (
                   <p className="text-sm text-destructive">{changePinForm.formState.errors.currentPin.message}</p>
                 )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="newPin">New PIN</Label>
-                <PasswordInput id="newPin" inputMode="numeric" maxLength={4} placeholder="Enter new 4-digit PIN" autoComplete="off" {...changePinForm.register("newPin")} />
+                <Controller
+                  control={changePinForm.control}
+                  name="newPin"
+                  render={({ field }) => (
+                    <PinInput
+                      id="newPin"
+                      name={field.name}
+                      value={field.value ?? ""}
+                      onValueChange={field.onChange}
+                      onBlur={field.onBlur}
+                      ref={field.ref}
+                      placeholder="Enter new 4-digit PIN"
+                    />
+                  )}
+                />
                 {changePinForm.formState.errors.newPin && (
                   <p className="text-sm text-destructive">{changePinForm.formState.errors.newPin.message}</p>
                 )}
@@ -276,14 +305,42 @@ export default function ProfilePage() {
               </p>
               <div className="space-y-2">
                 <Label htmlFor="pin">New PIN (4 digits)</Label>
-                <PasswordInput id="pin" inputMode="numeric" maxLength={4} placeholder="Enter 4-digit PIN" autoComplete="off" {...setPinForm.register("pin")} />
+                <Controller
+                  control={setPinForm.control}
+                  name="pin"
+                  render={({ field }) => (
+                    <PinInput
+                      id="pin"
+                      name={field.name}
+                      value={field.value ?? ""}
+                      onValueChange={field.onChange}
+                      onBlur={field.onBlur}
+                      ref={field.ref}
+                      placeholder="Enter 4-digit PIN"
+                    />
+                  )}
+                />
                 {setPinForm.formState.errors.pin && (
                   <p className="text-sm text-destructive">{setPinForm.formState.errors.pin.message}</p>
                 )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="confirmPin">Confirm PIN</Label>
-                <PasswordInput id="confirmPin" inputMode="numeric" maxLength={4} placeholder="Repeat the PIN" autoComplete="off" {...setPinForm.register("confirmPin")} />
+                <Controller
+                  control={setPinForm.control}
+                  name="confirmPin"
+                  render={({ field }) => (
+                    <PinInput
+                      id="confirmPin"
+                      name={field.name}
+                      value={field.value ?? ""}
+                      onValueChange={field.onChange}
+                      onBlur={field.onBlur}
+                      ref={field.ref}
+                      placeholder="Repeat the PIN"
+                    />
+                  )}
+                />
                 {setPinForm.formState.errors.confirmPin && (
                   <p className="text-sm text-destructive">{setPinForm.formState.errors.confirmPin.message}</p>
                 )}

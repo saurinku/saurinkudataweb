@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Smartphone, Loader2, CheckCircle2 } from "lucide-react";
@@ -16,7 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PinRequiredNotice } from "@/components/purchase/pin-required-notice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { PasswordInput } from "@/components/ui/password-input";
+import { PinInput } from "@/components/ui/pin-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/components/ui/use-toast";
@@ -59,6 +59,7 @@ function AirtimePageInner() {
 
   const {
     register,
+    control,
     handleSubmit,
     setValue,
     watch,
@@ -215,13 +216,20 @@ function AirtimePageInner() {
 
             <div className="space-y-2">
               <Label htmlFor="pin">Transaction PIN</Label>
-              <PasswordInput
-                id="pin"
-                inputMode="numeric"
-                maxLength={4}
-                placeholder="Enter 4-digit PIN"
-                autoComplete="off"
-                {...register("pin")}
+              <Controller
+                control={control}
+                name="pin"
+                render={({ field }) => (
+                  <PinInput
+                    id="pin"
+                    name={field.name}
+                    value={field.value ?? ""}
+                    onValueChange={field.onChange}
+                    onBlur={field.onBlur}
+                    ref={field.ref}
+                    placeholder="Enter 4-digit PIN"
+                  />
+                )}
               />
               {errors.pin && <p className="text-sm text-destructive">{errors.pin.message}</p>}
             </div>
