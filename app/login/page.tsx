@@ -29,10 +29,12 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
   });
+  const typedEmail = watch("email")?.trim();
 
   async function onSubmit(data: LoginForm) {
     setIsSubmitting(true);
@@ -162,7 +164,17 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <p className="mt-8 text-center text-sm text-muted-foreground">
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            Need to verify your email?{" "}
+            <Link
+              href={typedEmail ? `/verify?email=${encodeURIComponent(typedEmail)}` : "/verify"}
+              className="font-semibold text-primary hover:underline"
+            >
+              Send a new link
+            </Link>
+          </p>
+
+          <p className="mt-4 text-center text-sm text-muted-foreground">
             Don&apos;t have an account?{" "}
             <Link href="/register" className="font-semibold text-primary hover:underline">
               Create one free

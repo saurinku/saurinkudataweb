@@ -90,9 +90,16 @@ export default function RegisterPage() {
       });
       router.push(`/verify?email=${encodeURIComponent(data.email)}`);
     } catch (error) {
+      const message = getApiError(error);
+      // An unverified account is not a dead end: the API sent a fresh link.
+      if (/not verified yet/i.test(message)) {
+        toast({ title: "Verify your account", description: message });
+        router.push(`/verify?email=${encodeURIComponent(data.email)}`);
+        return;
+      }
       toast({
         title: "Registration failed",
-        description: getApiError(error),
+        description: message,
         variant: "destructive",
       });
     } finally {

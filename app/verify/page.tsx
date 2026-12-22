@@ -23,14 +23,10 @@ interface VerificationState {
   activated: boolean;
 }
 
-interface VerificationDispatch {
-  emailSent: boolean;
-}
-
 export default function VerifyPage() {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<VerificationState | null>(null);
-  const [dispatch, setDispatch] = useState<VerificationDispatch | null>(null);
+  const [sentMessage, setSentMessage] = useState<string | null>(null);
   const [checkingLink, setCheckingLink] = useState(false);
   const [resending, setResending] = useState(false);
   const checkedToken = useRef<string | null>(null);
@@ -69,16 +65,18 @@ export default function VerifyPage() {
 
   async function resend(event: React.FormEvent) {
     event.preventDefault();
-    if (!email) return;
+    const address = email.trim();
+    if (!address) return;
     setResending(true);
+    setSentMessage(null);
     try {
-      const { data } = await api.post("/auth/verification/resend", { email });
-      const next = data.data?.verification as VerificationDispatch | undefined;
-      if (next) setDispatch(next);
-      toast({
-        title: "New link sent",
-        description: "Open the link in your inbox to activate your account.",
+      const { data } = await api.post<{ message?: string }>("/auth/verification/resend", {
+        email: address,
       });
+      const message =
+        data?.message || "If the account needs verification, a new link is on its way.";
+      setSentMessage(message);
+      toast({ title: "Check your email", description: message });
     } catch (error) {
       toast({ title: "Could not resend", description: getApiError(error), variant: "destructive" });
     } finally {
@@ -157,10 +155,21 @@ export default function VerifyPage() {
                           placeholder="you@example.com"
                           autoComplete="email"
                           value={email}
-                          readOnly
+                          onChange={(event) => {
+                            setEmail(event.target.value);
+                            setSentMessage(null);
+                          }}
                         />
+                        <p className="text-xs text-muted-foreground">
+                          Type the email you signed up with if it is different.
+                        </p>
                       </div>
-                      <Button type="submit" className="w-full" disabled={resending || !email}>
+                      {sentMessage && (
+                        <p role="status" className="text-sm text-primary">
+                          {sentMessage}
+                        </p>
+                      )}
+                      <Button type="submit" className="w-full" disabled={resending || !email.trim()}>
                         {resending ? (
                           <>
                             <Loader2 className="animate-spin" /> Sending...
