@@ -14,14 +14,33 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/components/ui/use-toast";
+import { normalizePhoneNumber } from "@/lib/utils";
 
-const beneficiaryFormSchema = z.object({
-  type: z.enum(["AIRTIME", "DATA", "CABLE", "ELECTRICITY"]),
-  name: z.string().min(1, "Name is required").max(100),
-  identifier: z.string().min(1, "Please enter the phone, smartcard or meter number").max(50),
-  providerCode: z.string().optional(),
-  networkCode: z.string().optional(),
-});
+const beneficiaryFormSchema = z
+  .object({
+    type: z.enum(["AIRTIME", "DATA", "CABLE", "ELECTRICITY"]),
+    name: z.string().min(1, "Name is required").max(100),
+    identifier: z.string().min(1, "Please enter the phone, smartcard or meter number").max(50),
+    providerCode: z.string().optional(),
+    networkCode: z.string().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.type !== "AIRTIME" && data.type !== "DATA") return;
+    if (!data.networkCode) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["networkCode"],
+        message: "Please select a network",
+      });
+    }
+    if (data.identifier && !/^\+234\d{10}$/.test(normalizePhoneNumber(data.identifier))) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["identifier"],
+        message: "Enter a valid Nigerian phone number",
+      });
+    }
+  });
 
 type BeneficiaryForm = z.infer<typeof beneficiaryFormSchema>;
 
@@ -74,6 +93,7 @@ export default function BeneficiariesPage() {
     handleSubmit,
     reset,
     setValue,
+    watch,
     formState: { errors },
   } = useForm<BeneficiaryForm>({
     resolver: zodResolver(beneficiaryFormSchema),
@@ -176,6 +196,7 @@ export default function BeneficiariesPage() {
               <div className="space-y-2">
                 <Label>Network</Label>
                 <Select
+                  value={watch("networkCode") ?? ""}
                   onValueChange={(val) => setValue("networkCode", val, { shouldValidate: true })}
                 >
                   <SelectTrigger>
