@@ -241,7 +241,7 @@ function AirtimePageInner() {
                   </div>
                   {insufficientBalance && (
                     <p className="text-xs font-medium text-destructive">
-                      Your balance ({formatNaira(availableKobo ?? 0)}) is lower than the amount to pay.{" "}
+                      Low balance ({formatNaira(availableKobo ?? 0)}).{" "}
                       <Link href="/wallet" className="underline">Add money</Link>
                     </p>
                   )}
