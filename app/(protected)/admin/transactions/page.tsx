@@ -18,8 +18,21 @@ function statusVariant(status: string) {
     case "SUCCESS": return "success" as const;
     case "FAILED": return "destructive" as const;
     case "PENDING": return "warning" as const;
+    case "UNKNOWN": return "warning" as const;
     case "PROCESSING": return "info" as const;
     default: return "secondary" as const;
+  }
+}
+
+/** UNKNOWN means the provider is still being checked, so show Pending. */
+function statusLabel(status: string) {
+  switch (status) {
+    case "SUCCESS": return "Successful";
+    case "FAILED": return "Failed";
+    case "PENDING": return "Pending";
+    case "PROCESSING": return "Processing";
+    case "UNKNOWN": return "Pending";
+    default: return status;
   }
 }
 
@@ -103,7 +116,7 @@ export default function AdminTransactionsPage() {
                       {tx.direction === "CREDIT" ? "+" : "-"}{formatNaira(tx.amount as number)}
                     </TableCell>
                     <TableCell className="text-muted-foreground">{tx.serviceType as string}</TableCell>
-                    <TableCell><Badge variant={statusVariant(tx.status as string)}>{tx.status as string}</Badge></TableCell>
+                    <TableCell><Badge variant={statusVariant(tx.status as string)}>{statusLabel(tx.status as string)}</Badge></TableCell>
                     <TableCell className="text-muted-foreground">{formatDate(tx.createdAt as string)}</TableCell>
                     <TableCell className="text-right">
                       <Link

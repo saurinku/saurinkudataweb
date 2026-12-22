@@ -36,9 +36,9 @@ function statusLabel(status: string) {
     case "FAILED": return "Failed";
     case "PENDING": return "Pending";
     case "PROCESSING": return "Processing";
+    case "UNKNOWN": return "Pending";
     case "REFUNDED": return "Refunded";
     case "REVERSED": return "Reversed";
-    case "UNKNOWN": return "Unresolved";
     default: return status;
   }
 }
@@ -48,6 +48,7 @@ function statusVariant(status: string) {
     case "SUCCESS": return "success" as const;
     case "FAILED": return "destructive" as const;
     case "PENDING": return "warning" as const;
+    case "UNKNOWN": return "warning" as const;
     case "PROCESSING": return "info" as const;
     default: return "secondary" as const;
   }

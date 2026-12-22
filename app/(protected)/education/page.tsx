@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -44,6 +45,7 @@ export default function EducationPage() {
 }
 
 function EducationPageInner() {
+  const router = useRouter();
   const [success, setSuccess] = useState(false);
   const [receiptId, setReceiptId] = useState<string | null>(null);
   const [successData, setSuccessData] = useState<{
@@ -121,7 +123,8 @@ function EducationPageInner() {
           variant: "destructive",
         });
       } else {
-        toast({ title: "Purchase pending", description: "We couldn't confirm the outcome. It will be resolved shortly — you won't be double-charged.", variant: "destructive" });
+        toast({ title: "Transaction pending", description: "We are confirming this purchase with the provider. Your transaction page updates automatically.", variant: "default" });
+        if (tx?.id) router.push(`/transactions/${tx.id}`);
       }
     },
     onError: (error) => {

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -58,6 +59,7 @@ export default function InsurancePage() {
 }
 
 function InsurancePageInner() {
+  const router = useRouter();
   const [success, setSuccess] = useState(false);
   const [receiptId, setReceiptId] = useState<string | null>(null);
   const [successData, setSuccessData] = useState<{ reference: string; certUrl?: string | null } | null>(null);
@@ -140,7 +142,8 @@ function InsurancePageInner() {
           variant: "destructive",
         });
       } else {
-        toast({ title: "Purchase pending", description: "We couldn't confirm the outcome. It will be resolved shortly — you won't be double-charged.", variant: "destructive" });
+        toast({ title: "Transaction pending", description: "We are confirming this purchase with the provider. Your transaction page updates automatically.", variant: "default" });
+        if (payload?.transaction?.id) router.push(`/transactions/${payload.transaction.id}`);
       }
     },
     onError: (error) => {

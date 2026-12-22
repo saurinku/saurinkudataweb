@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -48,6 +49,7 @@ export default function ElectricityPage() {
 }
 
 function ElectricityPageInner() {
+  const router = useRouter();
   const [success, setSuccess] = useState(false);
   const [successData, setSuccessData] = useState<{ reference: string; token?: string; units?: string } | null>(null);
   const [receiptId, setReceiptId] = useState<string | null>(null);
@@ -122,10 +124,11 @@ function ElectricityPageInner() {
         });
       } else {
         toast({
-          title: "Payment pending",
-          description: "We couldn't confirm the outcome. It will be resolved shortly — you won't be double-charged.",
-          variant: "destructive",
+          title: "Transaction pending",
+          description: "We are confirming this payment with the provider. Your transaction page updates automatically.",
+          variant: "default",
         });
+        if (tx?.id) router.push(`/transactions/${tx.id}`);
       }
     },
     onError: (error) => {

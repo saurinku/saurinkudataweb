@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -42,6 +43,7 @@ export default function CablePage() {
 }
 
 function CablePageInner() {
+  const router = useRouter();
   const [success, setSuccess] = useState(false);
   const [receiptId, setReceiptId] = useState<string | null>(null);
   const [selectedProvider, setSelectedProvider] = useState<string>("");
@@ -97,17 +99,19 @@ function CablePageInner() {
       const status = result?.data?.status;
       const tx = result?.data?.transaction;
       if (status === "success" || status === "existing") {
-        setSuccess(true);
-        setReceiptId(tx?.id ?? null);
         toast({ title: "Subscription successful!", description: "Your cable TV has been activated.", variant: "success" });
-        setTimeout(() => {
-          setSuccess(false);
-          setReceiptId(null);
-          reset();
-          setSelectedProvider("");
-          setSmartcardValue("");
-          setVerification(null);
-        }, 12000);
+        if (tx?.id) {
+          router.push(`/transactions/${tx.id}`);
+        } else {
+          setSuccess(true);
+          setTimeout(() => {
+            setSuccess(false);
+            reset();
+            setSelectedProvider("");
+            setSmartcardValue("");
+            setVerification(null);
+          }, 12000);
+        }
       } else if (status === "failed") {
         toast({
           title: "Subscription failed",
@@ -116,10 +120,11 @@ function CablePageInner() {
         });
       } else {
         toast({
-          title: "Subscription pending",
-          description: "We couldn't confirm the outcome. It will be resolved shortly — you won't be double-charged.",
-          variant: "destructive",
+          title: "Transaction pending",
+          description: "We are confirming this subscription with the provider. Your transaction page updates automatically.",
+          variant: "default",
         });
+        if (tx?.id) router.push(`/transactions/${tx.id}`);
       }
     },
     onError: (error) => {

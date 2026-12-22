@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -50,6 +51,7 @@ export default function DataPage() {
 }
 
 function DataPageInner() {
+  const router = useRouter();
   const [success, setSuccess] = useState(false);
   const [receiptId, setReceiptId] = useState<string | null>(null);
   const [selectedNetwork, setSelectedNetwork] = useState<string>("");
@@ -102,10 +104,13 @@ function DataPageInner() {
       const status = result?.data?.status;
       const tx = result?.data?.transaction;
       if (status === "success" || status === "existing") {
-        setSuccess(true);
-        setReceiptId(tx?.id ?? null);
         toast({ title: "Purchase successful!", description: "Your data has been delivered.", variant: "success" });
-        setTimeout(() => { setSuccess(false); setReceiptId(null); reset(); setSelectedNetwork(""); setSelectedValidity(''); }, 12000);
+        if (tx?.id) {
+          router.push(`/transactions/${tx.id}`);
+        } else {
+          setSuccess(true);
+          setTimeout(() => { setSuccess(false); reset(); setSelectedNetwork(""); setSelectedValidity(''); }, 12000);
+        }
       } else if (status === "failed") {
         toast({
           title: "Purchase failed",
@@ -113,7 +118,8 @@ function DataPageInner() {
           variant: "destructive",
         });
       } else {
-        toast({ title: "Purchase pending", description: "We couldn't confirm the outcome. It will be resolved shortly — you won't be double-charged.", variant: "destructive" });
+        toast({ title: "Transaction pending", description: "We are confirming this purchase with the provider. Your transaction page updates automatically.", variant: "default" });
+        if (tx?.id) router.push(`/transactions/${tx.id}`);
       }
     },
     onError: (error) => {
