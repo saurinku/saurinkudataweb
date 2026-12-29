@@ -222,7 +222,7 @@ function DataPageInner() {
               {networksLoading ? (
                 <p className="text-sm text-muted-foreground">Loading networks...</p>
               ) : (
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Network">
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-2" role="group" aria-label="Network">
                   {networks?.map((n: Record<string, string>) => {
                     const brand = networkBrand(n.code);
                     const active = selectedNetwork === n.code;
@@ -238,14 +238,14 @@ function DataPageInner() {
                           setSelectedValidity(null);
                           setSelectedPlanType('');
                         }}
-                        className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 ${
+                        className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2 text-xs font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 sm:gap-1.5 sm:rounded-xl sm:py-3 sm:text-sm ${
                           active
                             ? "border-transparent shadow-sm"
                             : "border-border bg-muted/40 text-foreground hover:bg-muted"
                         }`}
                         style={active && brand ? { backgroundColor: brand.color, color: brand.text } : undefined}
                       >
-                        <NetworkLogo code={n.code} className="h-8 w-8" />
+                        <NetworkLogo code={n.code} className="h-6 w-6 sm:h-8 sm:w-8" />
                         <span>{n.name}</span>
                       </button>
                     );
