@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PinInput } from "@/components/ui/pin-input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { NetworkLogo, networkBrand } from "@/components/network-logo";
 import { toast } from "@/components/ui/use-toast";
 
 const QUICK_AMOUNTS = [100, 200, 500, 1000] as const;
@@ -179,21 +179,33 @@ function AirtimePageInner() {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
             <div className="space-y-2">
               <Label>Network</Label>
-              <Select
-                value={watch("networkCode")}
-                onValueChange={(val) => setValue("networkCode", val, { shouldValidate: true })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={networksLoading ? "Loading..." : "Select network"} />
-                </SelectTrigger>
-                <SelectContent>
-                  {networks?.map((n: Record<string, string>) => (
-                    <SelectItem key={n.code} value={n.code}>
-                      {n.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {networksLoading ? (
+                <p className="text-sm text-muted-foreground">Loading networks...</p>
+              ) : (
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Network">
+                  {networks?.map((n: Record<string, string>) => {
+                    const brand = networkBrand(n.code);
+                    const active = watch("networkCode") === n.code;
+                    return (
+                      <button
+                        key={n.code}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setValue("networkCode", n.code, { shouldValidate: true })}
+                        className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 ${
+                          active
+                            ? "border-transparent shadow-sm"
+                            : "border-border bg-muted/40 text-foreground hover:bg-muted"
+                        }`}
+                        style={active && brand ? { backgroundColor: brand.color, color: brand.text } : undefined}
+                      >
+                        <NetworkLogo code={n.code} className="h-8 w-8" />
+                        <span>{n.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               {errors.networkCode && <p className="text-sm text-destructive">{errors.networkCode.message}</p>}
             </div>
 
