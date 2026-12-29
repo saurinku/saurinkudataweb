@@ -69,6 +69,14 @@ function CablePageInner() {
     enabled: !!selectedProvider,
   });
 
+  const { data: wallet } = useQuery({
+    queryKey: ["wallet"],
+    queryFn: async () => {
+      const { data } = await api.get("/wallet");
+      return data.data as { available: number };
+    },
+  });
+
   const {
     register,
     control,
@@ -180,6 +188,17 @@ function CablePageInner() {
   function onSubmit(data: CableForm) {
     subscribeMutation.mutate(data);
   }
+
+  const selectedPlan = plans?.find(
+    (p: Record<string, unknown>) => String(p.id) === String(watch("planId"))
+  ) as { sellingPrice?: number } | undefined;
+  const planPriceKobo = Number(selectedPlan?.sellingPrice ?? 0);
+  const availableKobo = wallet ? Number(wallet.available ?? 0) : null;
+  const insufficientBalance =
+    Number.isFinite(planPriceKobo) &&
+    planPriceKobo > 0 &&
+    availableKobo !== null &&
+    availableKobo < planPriceKobo;
 
   if (success) {
     return (
@@ -302,6 +321,12 @@ function CablePageInner() {
                 </SelectContent>
               </Select>
               {errors.planId && <p className="text-sm text-destructive">{errors.planId.message}</p>}
+              {insufficientBalance && (
+                <p className="text-xs font-medium text-destructive">
+                  Low balance ({formatNaira(availableKobo ?? 0)}).{" "}
+                  <Link href="/wallet" className="underline">Add money</Link>
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -324,7 +349,7 @@ function CablePageInner() {
               {errors.pin && <p className="text-sm text-destructive">{errors.pin.message}</p>}
             </div>
 
-            <Button type="submit" className="w-full" size="lg" disabled={subscribeMutation.isPending || !selectedProvider}>
+            <Button type="submit" className="w-full" size="lg" disabled={subscribeMutation.isPending || !selectedProvider || insufficientBalance}>
               {subscribeMutation.isPending ? (
                 <>
                   <Loader2 className="animate-spin" />

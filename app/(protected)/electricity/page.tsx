@@ -80,6 +80,14 @@ function ElectricityPageInner() {
     },
   });
 
+  const { data: wallet } = useQuery({
+    queryKey: ["wallet"],
+    queryFn: async () => {
+      const { data } = await api.get("/wallet");
+      return data.data as { available: number };
+    },
+  });
+
   const payMutation = useMutation({
     mutationFn: async (data: ElectricityForm) => {
       const { data: result } = await api.post(
@@ -185,6 +193,12 @@ function ElectricityPageInner() {
   function onSubmit(data: ElectricityForm) {
     payMutation.mutate(data);
   }
+
+  const enteredAmount = Number(amountNaira);
+  const amountKobo = Number.isFinite(enteredAmount) && enteredAmount > 0 ? Math.round(enteredAmount * 100) : 0;
+  const payableKobo = amountKobo > 0 ? amountKobo + serviceFee : 0;
+  const availableKobo = wallet ? Number(wallet.available ?? 0) : null;
+  const insufficientBalance = payableKobo > 0 && availableKobo !== null && availableKobo < payableKobo;
 
   if (success) {
     return (
@@ -345,6 +359,12 @@ function ElectricityPageInner() {
                 )}
                 Minimum purchase is ₦1,000.
               </p>
+              {insufficientBalance && (
+                <p className="text-xs font-medium text-destructive">
+                  Low balance ({formatNaira(availableKobo ?? 0)}).{" "}
+                  <Link href="/wallet" className="underline">Add money</Link>
+                </p>
+              )}
               {errors.amount && <p className="text-sm text-destructive">{errors.amount.message}</p>}
             </div>
 
@@ -368,7 +388,7 @@ function ElectricityPageInner() {
               {errors.pin && <p className="text-sm text-destructive">{errors.pin.message}</p>}
             </div>
 
-            <Button type="submit" className="w-full" size="lg" disabled={payMutation.isPending || !selectedDisco}>
+            <Button type="submit" className="w-full" size="lg" disabled={payMutation.isPending || !selectedDisco || insufficientBalance}>
               {payMutation.isPending ? (
                 <>
                   <Loader2 className="animate-spin" />

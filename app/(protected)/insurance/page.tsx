@@ -75,6 +75,14 @@ function InsurancePageInner() {
     },
   });
 
+  const { data: wallet } = useQuery({
+    queryKey: ["wallet"],
+    queryFn: async () => {
+      const { data } = await api.get("/wallet");
+      return data.data as { available: number };
+    },
+  });
+
   // Vehicle reference data from the aggregator (colors, engine capacity,
   // states, LGAs, brands, models). Served via a settings endpoint.
   const { data: vehicleOptions } = useQuery({
@@ -157,6 +165,15 @@ function InsurancePageInner() {
     purchaseMutation.mutate(data);
   }
 
+  const selectedOptionData = options?.find((o) => o.id === selectedOption);
+  const planPriceKobo = Number(selectedOptionData?.sellingPrice ?? 0);
+  const availableKobo = wallet ? Number(wallet.available ?? 0) : null;
+  const insufficientBalance =
+    Number.isFinite(planPriceKobo) &&
+    planPriceKobo > 0 &&
+    availableKobo !== null &&
+    availableKobo < planPriceKobo;
+
   if (success) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
@@ -234,6 +251,12 @@ function InsurancePageInner() {
                 </SelectContent>
               </Select>
               {errors.variationCode && <p className="text-sm text-destructive">{errors.variationCode.message}</p>}
+              {insufficientBalance && (
+                <p className="text-xs font-medium text-destructive">
+                  Low balance ({formatNaira(availableKobo ?? 0)}).{" "}
+                  <Link href="/wallet" className="underline">Add money</Link>
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
@@ -391,7 +414,7 @@ function InsurancePageInner() {
               {errors.pin && <p className="text-sm text-destructive">{errors.pin.message}</p>}
             </div>
 
-            <Button type="submit" className="w-full" size="lg" disabled={purchaseMutation.isPending || !selectedOption}>
+            <Button type="submit" className="w-full" size="lg" disabled={purchaseMutation.isPending || !selectedOption || insufficientBalance}>
               {purchaseMutation.isPending ? (
                 <>
                   <Loader2 className="animate-spin" />
