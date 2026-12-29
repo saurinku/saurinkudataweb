@@ -257,11 +257,9 @@ function AirtimePageInner() {
                       <Link href="/wallet" className="underline">Add money</Link>
                     </p>
                   )}
-                  {differenceKobo !== 0 && (
+                  {differenceKobo > 0 && (
                     <p className="whitespace-nowrap text-xs font-bold text-destructive">
-                      {differenceKobo > 0
-                        ? `A ${formatNaira(differenceKobo)} service fee is added on top.`
-                        : `You pay ${formatNaira(-differenceKobo)} less than the airtime value.`}
+                      {`A ${formatNaira(differenceKobo)} service fee is added on top.`}
                     </p>
                   )}
                 </div>
