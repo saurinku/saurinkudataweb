@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { PinInput } from "@/components/ui/pin-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { NetworkLogo, networkBrand } from "@/components/network-logo";
 import { toast } from "@/components/ui/use-toast";
 
 const dataSchema = z.object({
@@ -95,7 +96,20 @@ function DataPageInner() {
   });
 
   const selectedNetworkCode = watch("networkCode");
-  const detectedNetwork = detectNigerianNetwork(watch("phoneNumber") ?? "");
+  const phoneValue = watch("phoneNumber") ?? "";
+  const detectedNetwork = detectNigerianNetwork(phoneValue);
+
+  // Auto-select the network from the phone prefix, like the airtime page.
+  useEffect(() => {
+    if (!detectedNetwork) return;
+    if (!networks?.some((n: { code: string }) => n.code === detectedNetwork)) return;
+    if (selectedNetwork === detectedNetwork) return;
+    setSelectedNetwork(detectedNetwork);
+    setValue("networkCode", detectedNetwork, { shouldValidate: true });
+    setValue("planId", "", { shouldValidate: true });
+    setSelectedValidity(null);
+    setSelectedPlanType('');
+  }, [detectedNetwork, networks, selectedNetwork, setValue]);
   const networkMismatch = Boolean(detectedNetwork && selectedNetworkCode && detectedNetwork !== selectedNetworkCode);
   const networkName = (code?: string | null) =>
     networks?.find((n: { code: string; name: string }) => n.code === code)?.name ?? code ?? "";
@@ -205,27 +219,39 @@ function DataPageInner() {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-2">
               <Label>Network</Label>
-              <Select
-                value={selectedNetwork}
-                onValueChange={(val) => {
-                  setSelectedNetwork(val);
-                  setValue("networkCode", val, { shouldValidate: true });
-                  setValue("planId", "", { shouldValidate: true });
-                  setSelectedValidity(null);
-                  setSelectedPlanType('');
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={networksLoading ? "Loading..." : "Select network"} />
-                </SelectTrigger>
-                <SelectContent>
-                  {networks?.map((n: Record<string, string>) => (
-                    <SelectItem key={n.code} value={n.code}>
-                      {n.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {networksLoading ? (
+                <p className="text-sm text-muted-foreground">Loading networks...</p>
+              ) : (
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Network">
+                  {networks?.map((n: Record<string, string>) => {
+                    const brand = networkBrand(n.code);
+                    const active = selectedNetwork === n.code;
+                    return (
+                      <button
+                        key={n.code}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          setSelectedNetwork(n.code);
+                          setValue("networkCode", n.code, { shouldValidate: true });
+                          setValue("planId", "", { shouldValidate: true });
+                          setSelectedValidity(null);
+                          setSelectedPlanType('');
+                        }}
+                        className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-sm font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 ${
+                          active
+                            ? "border-transparent shadow-sm"
+                            : "border-border bg-muted/40 text-foreground hover:bg-muted"
+                        }`}
+                        style={active && brand ? { backgroundColor: brand.color, color: brand.text } : undefined}
+                      >
+                        <NetworkLogo code={n.code} className="h-8 w-8" />
+                        <span>{n.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               {errors.networkCode && <p className="text-sm text-destructive">{errors.networkCode.message}</p>}
             </div>
 
