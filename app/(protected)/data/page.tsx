@@ -75,6 +75,14 @@ function DataPageInner() {
     enabled: !!selectedNetwork,
   });
 
+  const { data: wallet } = useQuery({
+    queryKey: ["wallet"],
+    queryFn: async () => {
+      const { data } = await api.get("/wallet");
+      return data.data as { available: number };
+    },
+  });
+
   const { register, control, handleSubmit, watch, reset, setValue, formState: { errors } } = useForm<DataForm>({
     resolver: zodResolver(dataSchema),
   });
@@ -93,6 +101,13 @@ function DataPageInner() {
     const planDays = validityInDays(plan.validity);
     return planDays !== null && planDays === validityInDays(selectedValidity);
   });
+
+  const selectedPlanId = watch("planId");
+  const selectedPlan = ((plans ?? []) as PlanData[]).find((plan) => String(plan.id) === String(selectedPlanId));
+  const planPriceKobo = Number(selectedPlan?.price ?? 0);
+  const availableKobo = wallet ? Number(wallet.available ?? 0) : null;
+  const insufficientBalance =
+    Number.isFinite(planPriceKobo) && planPriceKobo > 0 && availableKobo !== null && availableKobo < planPriceKobo;
 
   const purchaseMutation = useMutation({
     mutationFn: async (data: DataForm) => {
@@ -233,6 +248,12 @@ function DataPageInner() {
                 </SelectContent>
               </Select>
               {errors.planId && <p className="text-sm text-destructive">{errors.planId.message}</p>}
+              {insufficientBalance && (
+                <p className="text-xs font-medium text-destructive">
+                  Low balance ({formatNaira(availableKobo ?? 0)}).{" "}
+                  <Link href="/wallet" className="underline">Add money</Link>
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -275,7 +296,7 @@ function DataPageInner() {
               {errors.pin && <p className="text-sm text-destructive">{errors.pin.message}</p>}
             </div>
 
-            <Button type="submit" className="w-full" size="lg" disabled={purchaseMutation.isPending || !selectedNetwork}>
+            <Button type="submit" className="w-full" size="lg" disabled={purchaseMutation.isPending || !selectedNetwork || insufficientBalance}>
               {purchaseMutation.isPending ? (
                 <>
                   <Loader2 className="animate-spin" />
