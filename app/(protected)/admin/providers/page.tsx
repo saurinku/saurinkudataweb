@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Network, Loader2, ShieldAlert, ShieldCheck, Route, BarChart3 } from "lucide-react";
+import { Network, Loader2, ShieldAlert, ShieldCheck, Route, BarChart3, Wallet, RefreshCw } from "lucide-react";
 import { api, getApiError } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -108,6 +108,77 @@ type SelectionStatsRow = {
 };
 
 /** Humanize aggregator codes for display ("vtpass" → "VTPass"). */
+type ProviderBalanceRow = {
+  code: string;
+  name: string;
+  configured: boolean;
+  balance: number | null;
+  currency: string | null;
+  error: string | null;
+};
+
+function formatMoney(amount: number, currency: string) {
+  const symbol = currency === "NGN" ? "₦" : `${currency} `;
+  return `${symbol}${amount.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function ProviderBalancesCard() {
+  const { data, isLoading, isFetching, error, refetch } = useQuery({
+    queryKey: ["admin", "providers", "balances"],
+    queryFn: async () => {
+      const { data } = await api.get("/admin/providers/balances");
+      return data.data as ProviderBalanceRow[];
+    },
+  });
+
+  const rows = data ?? [];
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Wallet className="h-4 w-4 text-primary" /> Provider balances
+          </CardTitle>
+          <Button variant="outline" size="sm" disabled={isFetching} onClick={() => refetch()}>
+            <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Live wallet balance on each aggregator. This reads the provider API and does not change anything.
+        </p>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <div className="flex justify-center py-8"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
+        ) : error ? (
+          <div className="flex items-center gap-2 py-4 text-destructive">
+            <ShieldAlert className="h-4 w-4" /> <p>{getApiError(error)}</p>
+          </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {rows.map((row) => (
+              <div key={row.code} className="rounded-lg border p-4">
+                <div className="text-xs font-medium text-muted-foreground">{row.name}</div>
+                {row.balance !== null ? (
+                  <div className="mt-1 text-2xl font-bold tabular-nums">
+                    {formatMoney(row.balance, row.currency ?? "NGN")}
+                  </div>
+                ) : (
+                  <div className="mt-1 text-sm text-destructive">
+                    {row.error ?? "Balance not available."}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 function aggregatorLabel(code: string) {
   if (code === "mock-provider") return "Mock Provider (dev)";
   if (code === "vtpass") return "VTPass";
@@ -219,6 +290,8 @@ export default function AdminProvidersPage() {
           <p className="text-sm text-muted-foreground">Control routing, status and availability of bill-payment providers.</p>
         </div>
       </div>
+
+      <ProviderBalancesCard />
 
       <AggregatorRoutingCard />
 
