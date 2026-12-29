@@ -10,7 +10,7 @@ import { z } from "zod";
 import { Smartphone, Loader2, CheckCircle2 } from "lucide-react";
 import { api, getApiError } from "@/lib/api";
 import { detectNigerianNetwork, formatNaira, generateIdempotencyKey, normalizePhoneNumber, sanitizeNumericInput } from "@/lib/utils";
-import { pricedTotal, useServiceRule, useServiceVisible } from "@/lib/pricing";
+import { airtimeProviderCost, pricedTotal, useAirtimeDiscounts, useServiceRule, useServiceVisible } from "@/lib/pricing";
 import { ServiceUnavailable } from "@/components/service-unavailable";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PinRequiredNotice } from "@/components/purchase/pin-required-notice";
@@ -50,6 +50,7 @@ function AirtimePageInner() {
   const [receiptId, setReceiptId] = useState<string | null>(null);
   const [amountText, setAmountText] = useState("");
   const pricingRule = useServiceRule("AIRTIME");
+  const airtimeDiscounts = useAirtimeDiscounts();
 
   const { data: networks, isLoading: networksLoading } = useQuery({
     queryKey: ["airtime", "networks"],
@@ -90,11 +91,16 @@ function AirtimePageInner() {
     }
   }, [phoneValue, networks, setValue]);
 
-  // What the wallet will be charged for the amount typed, after the markup or
-  // discount and the flat fee configured in Products & Pricing.
+  // The typed amount is the airtime face value. The provider discount for this
+  // network gives the provider cost, and the markup rule from Products &
+  // Pricing is applied on that cost to get what the wallet is charged.
   const enteredAmount = Number(amountText);
   const amountKobo = Number.isFinite(enteredAmount) && enteredAmount > 0 ? Math.round(enteredAmount * 100) : 0;
-  const payableKobo = pricedTotal(amountKobo, pricingRule);
+  const selectedNetwork = watch("networkCode");
+  const providerDiscount = airtimeDiscounts[selectedNetwork ?? ""] ?? 0;
+  const providerCostKobo = airtimeProviderCost(amountKobo, providerDiscount);
+  const payableKobo = pricedTotal(providerCostKobo, pricingRule);
+  const marginKobo = payableKobo - providerCostKobo;
   const differenceKobo = payableKobo - amountKobo;
   const availableKobo = wallet ? Number(wallet.available ?? 0) : null;
   const insufficientBalance = amountKobo > 0 && availableKobo !== null && availableKobo < payableKobo;
@@ -247,9 +253,24 @@ function AirtimePageInner() {
               </div>
               {amountKobo > 0 && (
                 <div className="space-y-1">
-                  <div className="flex items-center justify-between rounded-lg bg-muted/60 px-3 py-2">
-                    <span className="text-xs text-muted-foreground">Amount to pay</span>
-                    <span className="text-sm font-semibold text-primary">{formatNaira(payableKobo)}</span>
+                  <div className="space-y-1 rounded-lg bg-muted/60 px-3 py-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-muted-foreground">Provider cost</span>
+                      <span className="text-xs font-medium tabular-nums">{formatNaira(providerCostKobo)}</span>
+                    </div>
+                    {marginKobo !== 0 && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-muted-foreground">{marginKobo > 0 ? "Margin" : "Discount"}</span>
+                        <span className="text-xs font-medium tabular-nums">
+                          {marginKobo > 0 ? "+" : "\u2212"}
+                          {formatNaira(Math.abs(marginKobo))}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between border-t border-border/60 pt-1">
+                      <span className="text-xs text-muted-foreground">Amount to pay</span>
+                      <span className="text-sm font-semibold text-primary">{formatNaira(payableKobo)}</span>
+                    </div>
                   </div>
                   {insufficientBalance && (
                     <p className="text-xs font-medium text-destructive">
@@ -261,7 +282,7 @@ function AirtimePageInner() {
                     <p className="whitespace-nowrap text-xs font-bold text-destructive">
                       {differenceKobo > 0
                         ? `A ${formatNaira(differenceKobo)} service fee is added on top.`
-                        : `A ${formatNaira(-differenceKobo)} discount is applied.`}
+                        : `You pay ${formatNaira(-differenceKobo)} less than the airtime value.`}
                     </p>
                   )}
                 </div>

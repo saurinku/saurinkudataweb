@@ -21,6 +21,8 @@ export interface ServicePricingRule {
 interface PricingNotices {
   fees: Record<string, number>;
   rules: Record<string, ServicePricingRule>;
+  /** Per-network airtime provider discount in percent (2 = 2% off face value). */
+  airtimeDiscounts?: Record<string, number>;
   /** false when an admin has hidden that service; missing means shown. */
   services?: Record<string, boolean>;
 }
@@ -66,6 +68,16 @@ export function pricedTotal(amountKobo: number, rule: ServicePricingRule | null 
   return Math.max(0, priced + fee);
 }
 
+/**
+ * Provider cost of a face-value airtime amount, in kobo. With a 2% provider
+ * discount, ₦100 airtime costs ₦98. A zero discount keeps the face value.
+ */
+export function airtimeProviderCost(faceValueKobo: number, discountPercent: number): number {
+  if (!Number.isFinite(faceValueKobo) || faceValueKobo <= 0) return 0;
+  if (!Number.isFinite(discountPercent) || discountPercent <= 0) return faceValueKobo;
+  return Math.max(1, Math.round(faceValueKobo * (1 - discountPercent / 100)));
+}
+
 /** Which services customers can see. Missing key = shown. */
 export function useServiceVisibility(): Record<string, boolean> {
   const data = usePricingNotices();
@@ -82,6 +94,12 @@ export function useServiceVisible(service: ServiceKey): boolean {
 export function useServiceRule(service: PricedService): ServicePricingRule | null {
   const data = usePricingNotices();
   return data?.rules?.[service] ?? null;
+}
+
+/** Provider airtime discount percent per network (missing network = 0). */
+export function useAirtimeDiscounts(): Record<string, number> {
+  const data = usePricingNotices();
+  return data?.airtimeDiscounts ?? {};
 }
 
 /** Flat platform service fee for a service, in kobo; 0 when none is charged. */

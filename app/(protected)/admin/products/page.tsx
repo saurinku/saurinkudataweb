@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "@/components/ui/use-toast";
@@ -24,6 +25,7 @@ interface PricingPayload {
     enabled: boolean;
     default: PricingRule;
     services: Record<string, PricingRule>;
+    airtimeDiscounts?: Record<string, number>;
     visible?: Record<string, boolean>;
   };
   effective: Record<string, PricingRule>;
@@ -39,7 +41,7 @@ const SERVICES: Array<{ key: string; label: string; hint: string }> = [
   { key: "DATA", label: "Data", hint: "Data bundles from the active aggregator" },
   { key: "CABLE", label: "Cable TV", hint: "DStv, GOtv and Startimes plans" },
   { key: "EDUCATION", label: "Education", hint: "WAEC result checker PINs" },
-  { key: "AIRTIME", label: "Airtime", hint: "Sold at face value unless a markup is set" },
+  { key: "AIRTIME", label: "Airtime", hint: "Markup is added on the provider cost after the airtime discount below" },
   { key: "ELECTRICITY", label: "Electricity", hint: "Sold at face value unless a fee is set" },
 ];
 
@@ -51,6 +53,14 @@ const VISIBILITY_SERVICES: Array<{ key: string; label: string; hint: string }> =
   { key: "ELECTRICITY", label: "Electricity", hint: "Prepaid and postpaid meters" },
   { key: "EDUCATION", label: "Education", hint: "WAEC result checker PINs" },
   { key: "INSURANCE", label: "Insurance", hint: "Third-party motor insurance" },
+];
+
+/** Networks that have an airtime provider discount. */
+const AIRTIME_NETWORKS: Array<{ code: string; label: string }> = [
+  { code: "MTN", label: "MTN" },
+  { code: "GLO", label: "Glo" },
+  { code: "AIRTEL", label: "Airtel" },
+  { code: "9MOBILE", label: "9mobile" },
 ];
 
 /** One sample purchase used to preview what a rule does to a customer price. */
@@ -101,6 +111,7 @@ export default function AdminProductsPage() {
   const [enabled, setEnabled] = useState(true);
   const [draft, setDraft] = useState<Record<string, Draft> | null>(null);
   const [visible, setVisible] = useState<Record<string, boolean>>({});
+  const [airtimeDiscounts, setAirtimeDiscounts] = useState<Record<string, string>>({});
 
   const pricing = useQuery({
     queryKey: ["admin", "pricing"],
@@ -114,6 +125,11 @@ export default function AdminProductsPage() {
     if (!pricing.data) return;
     setEnabled(pricing.data.settings.enabled);
     setVisible(pricing.data.settings.visible ?? {});
+    const discountDraft: Record<string, string> = {};
+    for (const network of AIRTIME_NETWORKS) {
+      discountDraft[network.code] = String(pricing.data.settings.airtimeDiscounts?.[network.code] ?? 0);
+    }
+    setAirtimeDiscounts(discountDraft);
     const next: Record<string, Draft> = {};
     for (const service of SERVICES) {
       next[service.key] = toDraft(
@@ -155,7 +171,15 @@ export default function AdminProductsPage() {
           roundUpKobo: Math.round(roundNaira * 100),
         };
       }
-      await api.post("/admin/pricing", { enabled, services, visible });
+      const discounts: Record<string, number> = {};
+      for (const network of AIRTIME_NETWORKS) {
+        const value = Number(airtimeDiscounts[network.code] ?? 0);
+        if (!Number.isFinite(value) || value < 0 || value > 100) {
+          throw new Error(`Airtime ${network.label}: provider discount must be between 0% and 100%`);
+        }
+        discounts[network.code] = value;
+      }
+      await api.post("/admin/pricing", { enabled, services, airtimeDiscounts: discounts, visible });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "pricing"] });
@@ -285,9 +309,35 @@ export default function AdminProductsPage() {
                 </Table>
               </div>
               <p className="text-xs text-muted-foreground">
-                A percentage discount goes in the markup column (e.g. -2 gives ₦98 on a ₦100 airtime top-up), because the
-                fee column is a flat naira amount charged once per purchase, not a percentage.
+                A percentage discount goes in the markup column (e.g. -2 gives 2% off the cost), because the fee column is
+                a flat naira amount charged once per purchase, not a percentage.
               </p>
+              <div className="rounded-xl border border-border/60 p-4">
+                <p className="text-sm font-medium">Airtime provider discount (%)</p>
+                <p className="text-xs text-muted-foreground">
+                  What your airtime provider takes off the face value. 2% means ₦100 airtime costs you ₦98. The airtime
+                  markup % in the table above is added on that cost, so the airtime page shows the provider cost, your
+                  margin and the amount to pay.
+                </p>
+                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {AIRTIME_NETWORKS.map((network) => (
+                    <div key={network.code} className="space-y-1">
+                      <Label htmlFor={`airtime-discount-${network.code}`} className="text-xs text-muted-foreground">
+                        {network.label}
+                      </Label>
+                      <Input
+                        id={`airtime-discount-${network.code}`}
+                        className="h-9"
+                        inputMode="decimal"
+                        value={airtimeDiscounts[network.code] ?? ""}
+                        onChange={(e) =>
+                          setAirtimeDiscounts((current) => ({ ...current, [network.code]: e.target.value }))
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
               <div className="flex justify-end">
                 <Button onClick={() => save.mutate()} disabled={save.isPending}>
                   {save.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
