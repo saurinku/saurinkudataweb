@@ -33,16 +33,22 @@ const dataSchema = z.object({
 
 type DataForm = z.infer<typeof dataSchema>;
 
-type ValidityFilter = '' | '1 day' | '7 days' | '30 days';
-
-/** Normalise a plan's validity text ("30 days", "1 Month", "2 weeks") to days. */
+/** Normalise a plan's validity text ("30 days", "1 Month", "2 weeks", "365 days") to days. */
 function validityInDays(validity?: string | null): number | null {
-  const match = String(validity ?? "").toLowerCase().match(/(\d+)\s*(day|days|week|weeks|month|months)/);
+  const match = String(validity ?? "")
+    .toLowerCase()
+    .match(/(\d+)\s*(day|days|week|weeks|month|months|year|years)/);
   if (!match) return null;
   const value = Number(match[1]);
   if (match[2].startsWith("week")) return value * 7;
   if (match[2].startsWith("month")) return value * 30;
+  if (match[2].startsWith("year")) return value * 365;
   return value;
+}
+
+/** Human label for a validity day count. */
+function validityLabel(days: number): string {
+  return days === 1 ? "1 day" : `${days} days`;
 }
 
 export default function DataPage() {
@@ -56,7 +62,7 @@ function DataPageInner() {
   const [success, setSuccess] = useState(false);
   const [receiptId, setReceiptId] = useState<string | null>(null);
   const [selectedNetwork, setSelectedNetwork] = useState<string>("");
-  const [selectedValidity, setSelectedValidity] = useState<ValidityFilter>('');
+  const [selectedValidity, setSelectedValidity] = useState<number | null>(null);
   const [selectedPlanType, setSelectedPlanType] = useState<string>('');
 
   const { data: networks, isLoading: networksLoading } = useQuery({
@@ -88,8 +94,6 @@ function DataPageInner() {
     resolver: zodResolver(dataSchema),
   });
 
-  const validityOptions = ['', '1 day', '7 days', '30 days'] as const;
-
   const selectedNetworkCode = watch("networkCode");
   const detectedNetwork = detectNigerianNetwork(watch("phoneNumber") ?? "");
   const networkMismatch = Boolean(detectedNetwork && selectedNetworkCode && detectedNetwork !== selectedNetworkCode);
@@ -101,11 +105,17 @@ function DataPageInner() {
   const planTypes = Array.from(
     new Set(allPlans.map((plan) => plan.planType).filter((type): type is string => Boolean(type)))
   );
+  const validityOptions = Array.from(
+    new Set(
+      allPlans
+        .map((plan) => validityInDays(plan.validity))
+        .filter((days): days is number => days !== null && days > 0)
+    )
+  ).sort((a, b) => a - b);
   const filteredPlans = allPlans.filter((plan) => {
     if (selectedPlanType && (plan.planType ?? '') !== selectedPlanType) return false;
-    if (!selectedValidity) return true;
-    const planDays = validityInDays(plan.validity);
-    return planDays !== null && planDays === validityInDays(selectedValidity);
+    if (selectedValidity === null) return true;
+    return validityInDays(plan.validity) === selectedValidity;
   });
 
   const selectedPlanId = watch("planId");
@@ -137,7 +147,7 @@ function DataPageInner() {
           router.push(`/transactions/${tx.id}`);
         } else {
           setSuccess(true);
-          setTimeout(() => { setSuccess(false); reset(); setSelectedNetwork(""); setSelectedValidity(''); }, 12000);
+          setTimeout(() => { setSuccess(false); reset(); setSelectedNetwork(""); setSelectedValidity(null); }, 12000);
         }
       } else if (status === "failed") {
         toast({
@@ -201,7 +211,7 @@ function DataPageInner() {
                   setSelectedNetwork(val);
                   setValue("networkCode", val, { shouldValidate: true });
                   setValue("planId", "", { shouldValidate: true });
-                  setSelectedValidity('');
+                  setSelectedValidity(null);
                   setSelectedPlanType('');
                 }}
               >
@@ -289,24 +299,36 @@ function DataPageInner() {
               )}
             </div>
 
-            <div className="space-y-2">
-              <Label>Validity</Label>
-              <div className="flex flex-wrap gap-2">
-                {validityOptions.map((v) => (
+            {selectedNetwork && validityOptions.length > 0 && (
+              <div className="space-y-2">
+                <Label>Validity</Label>
+                <div className="flex flex-wrap gap-2">
                   <button
-                    key={v || 'all'}
                     type="button"
                     onClick={() => {
-                      setSelectedValidity(v);
+                      setSelectedValidity(null);
                       setValue("planId", "", { shouldValidate: true });
                     }}
-                    className={`rounded-full border px-3 py-1 text-sm font-medium transition-colors ${selectedValidity === v ? "border-primary bg-primary text-primary-foreground" : "border-border bg-muted/50 text-foreground hover:bg-muted"}`}
+                    className={`rounded-full border px-3 py-1 text-sm font-medium transition-colors ${selectedValidity === null ? "border-primary bg-primary text-primary-foreground" : "border-border bg-muted/50 text-foreground hover:bg-muted"}`}
                   >
-                    {v || "All"}
+                    All
                   </button>
-                ))}
+                  {validityOptions.map((days) => (
+                    <button
+                      key={days}
+                      type="button"
+                      onClick={() => {
+                        setSelectedValidity(days);
+                        setValue("planId", "", { shouldValidate: true });
+                      }}
+                      className={`rounded-full border px-3 py-1 text-sm font-medium transition-colors ${selectedValidity === days ? "border-primary bg-primary text-primary-foreground" : "border-border bg-muted/50 text-foreground hover:bg-muted"}`}
+                    >
+                      {validityLabel(days)}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="space-y-2">
               <Label htmlFor="pin">Transaction PIN</Label>
