@@ -110,6 +110,14 @@ function DataPageInner() {
     setSelectedValidity(null);
     setSelectedPlanType('');
   }, [detectedNetwork, networks, selectedNetwork, setValue]);
+  // Reset plan filters whenever the network changes, so a stale validity or
+  // plan type filter from the previous network cannot hide all plans.
+  useEffect(() => {
+    setValue("planId", "", { shouldValidate: true });
+    setSelectedValidity(null);
+    setSelectedPlanType('');
+  }, [selectedNetwork, setValue]);
+
   const networkMismatch = Boolean(detectedNetwork && selectedNetworkCode && detectedNetwork !== selectedNetworkCode);
   const networkName = (code?: string | null) =>
     networks?.find((n: { code: string; name: string }) => n.code === code)?.name ?? code ?? "";
@@ -310,12 +318,7 @@ function DataPageInner() {
               {selectedNetwork && !plansLoading && filteredPlans.length === 0 && (
                 <p className="text-sm text-muted-foreground">No plans match these filters. Try All.</p>
               )}
-              {selectedPlan && (
-                <p className="text-xs text-muted-foreground">
-                  Validity: {selectedPlan.validity && String(selectedPlan.validity).trim() !== '' ? String(selectedPlan.validity) : 'not stated'}
-                  {selectedPlan.planType ? ` · Type: ${selectedPlan.planType}` : ""}
-                </p>
-              )}
+
               {errors.planId && <p className="text-sm text-destructive">{errors.planId.message}</p>}
               {insufficientBalance && (
                 <p className="text-xs font-medium text-destructive">
