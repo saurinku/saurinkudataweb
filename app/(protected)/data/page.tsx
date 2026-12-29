@@ -57,6 +57,7 @@ function DataPageInner() {
   const [receiptId, setReceiptId] = useState<string | null>(null);
   const [selectedNetwork, setSelectedNetwork] = useState<string>("");
   const [selectedValidity, setSelectedValidity] = useState<ValidityFilter>('');
+  const [selectedPlanType, setSelectedPlanType] = useState<string>('');
 
   const { data: networks, isLoading: networksLoading } = useQuery({
     queryKey: ["data", "networks"],
@@ -95,8 +96,13 @@ function DataPageInner() {
   const networkName = (code?: string | null) =>
     networks?.find((n: { code: string; name: string }) => n.code === code)?.name ?? code ?? "";
 
-  interface PlanData { id: string; name?: string; price?: number; validity?: string }
-  const filteredPlans: PlanData[] = ((plans ?? []) as PlanData[]).filter((plan) => {
+  interface PlanData { id: string; name?: string; price?: number; validity?: string; planType?: string; volume?: string }
+  const allPlans = (plans ?? []) as PlanData[];
+  const planTypes = Array.from(
+    new Set(allPlans.map((plan) => plan.planType).filter((type): type is string => Boolean(type)))
+  );
+  const filteredPlans = allPlans.filter((plan) => {
+    if (selectedPlanType && (plan.planType ?? '') !== selectedPlanType) return false;
     if (!selectedValidity) return true;
     const planDays = validityInDays(plan.validity);
     return planDays !== null && planDays === validityInDays(selectedValidity);
@@ -196,6 +202,7 @@ function DataPageInner() {
                   setValue("networkCode", val, { shouldValidate: true });
                   setValue("planId", "", { shouldValidate: true });
                   setSelectedValidity('');
+                  setSelectedPlanType('');
                 }}
               >
                 <SelectTrigger>
@@ -225,6 +232,23 @@ function DataPageInner() {
 
             <div className="space-y-2">
               <Label>Data Plan</Label>
+              {selectedNetwork && planTypes.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {['', ...planTypes].map((type) => (
+                    <button
+                      key={type || 'all'}
+                      type="button"
+                      onClick={() => {
+                        setSelectedPlanType(type);
+                        setValue("planId", "", { shouldValidate: true });
+                      }}
+                      className={`rounded-full border px-3 py-1 text-sm font-medium transition-colors ${selectedPlanType === type ? "border-primary bg-primary text-primary-foreground" : "border-border bg-muted/50 text-foreground hover:bg-muted"}`}
+                    >
+                      {type || "All"}
+                    </button>
+                  ))}
+                </div>
+              )}
               <Select
                 value={watch("planId")}
                 onValueChange={(val) => setValue("planId", val, { shouldValidate: true })}
@@ -234,19 +258,28 @@ function DataPageInner() {
                   <SelectValue placeholder={plansLoading ? "Loading plans..." : "Select a plan"} />
                 </SelectTrigger>
                 <SelectContent>
-                  {filteredPlans?.map((plan: { id: string; name?: string; price?: number; validity?: string }, index: number) => (
+                  {filteredPlans?.map((plan: PlanData, index: number) => (
                     <SelectItem
                       key={plan.id != null ? `data-plan-${index}-${plan.id}` : `data-plan-${index}`}
                       value={plan.id != null ? String(plan.id) : ''}
                     >
                       {plan.name != null ? String(plan.name) : 'Unnamed plan'}
                       — {formatNaira(plan.price != null ? Number(plan.price) : 0)} ({
-                        plan.validity != null ? String(plan.validity) : 'unknown'
+                        plan.validity != null && String(plan.validity).trim() !== '' ? String(plan.validity) : 'validity not stated'
                       })
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              {selectedNetwork && !plansLoading && filteredPlans.length === 0 && (
+                <p className="text-sm text-muted-foreground">No plans match these filters. Try All.</p>
+              )}
+              {selectedPlan && (
+                <p className="text-xs text-muted-foreground">
+                  Validity: {selectedPlan.validity && String(selectedPlan.validity).trim() !== '' ? String(selectedPlan.validity) : 'not stated'}
+                  {selectedPlan.planType ? ` · Type: ${selectedPlan.planType}` : ""}
+                </p>
+              )}
               {errors.planId && <p className="text-sm text-destructive">{errors.planId.message}</p>}
               {insufficientBalance && (
                 <p className="text-xs font-medium text-destructive">
@@ -258,22 +291,21 @@ function DataPageInner() {
 
             <div className="space-y-2">
               <Label>Validity</Label>
-              <Select
-                value={selectedValidity}
-                onValueChange={(val) => {
-                  setSelectedValidity(val as ValidityFilter);
-                  setValue("planId", "", { shouldValidate: true });
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select validity" />
-                </SelectTrigger>
-                <SelectContent>
-                  {validityOptions.map((v) => (
-                    <SelectItem key={v} value={v}>{v}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="flex flex-wrap gap-2">
+                {validityOptions.map((v) => (
+                  <button
+                    key={v || 'all'}
+                    type="button"
+                    onClick={() => {
+                      setSelectedValidity(v);
+                      setValue("planId", "", { shouldValidate: true });
+                    }}
+                    className={`rounded-full border px-3 py-1 text-sm font-medium transition-colors ${selectedValidity === v ? "border-primary bg-primary text-primary-foreground" : "border-border bg-muted/50 text-foreground hover:bg-muted"}`}
+                  >
+                    {v || "All"}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="space-y-2">
