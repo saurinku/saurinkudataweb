@@ -182,7 +182,7 @@ function AirtimePageInner() {
               {networksLoading ? (
                 <p className="text-sm text-muted-foreground">Loading networks...</p>
               ) : (
-                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-2" role="group" aria-label="Network">
+                <div className="grid grid-cols-4 gap-1.5 sm:gap-2" role="group" aria-label="Network">
                   {networks?.map((n: Record<string, string>) => {
                     const brand = networkBrand(n.code);
                     const active = watch("networkCode") === n.code;
@@ -192,7 +192,7 @@ function AirtimePageInner() {
                         type="button"
                         aria-pressed={active}
                         onClick={() => setValue("networkCode", n.code, { shouldValidate: true })}
-                        className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-2 text-xs font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 sm:gap-1.5 sm:rounded-xl sm:py-3 sm:text-sm ${
+                        className={`flex flex-col items-center gap-1 rounded-lg border px-1 py-2 text-xs font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 sm:gap-1.5 sm:rounded-xl sm:px-2 sm:py-3 sm:text-sm ${
                           active
                             ? "border-transparent shadow-sm"
                             : "border-border bg-muted/40 text-foreground hover:bg-muted"
